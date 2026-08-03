@@ -1,4 +1,5 @@
 class ModelMetadata:
+    model_key = None
     list_display = None
     list_actions = None
     list_bulk_actions = None
@@ -26,10 +27,14 @@ class MetadataRegistry:
         return decorator
     def get(self, model_class):
         return self._registry.get(model_class)
-    def _get_app_for_model(self, model_class):
+    def _get_model_key(self, model_class):
         from grit.core.utils.case_conversion import camel_to_snake
+        metadata_class = self._registry.get(model_class)
+        override = getattr(metadata_class, 'model_key', None)
+        return override or camel_to_snake(model_class.__name__)
+    def _get_app_for_model(self, model_class):
         from app.settings import APP_METADATA_SETTINGS
-        model_name_snake = camel_to_snake(model_class.__name__)
+        model_name_snake = self._get_model_key(model_class)
         apps_config = APP_METADATA_SETTINGS.get('APPS', {})
         for app_key, app_config in apps_config.items():
             tabs = app_config.get('tabs', [])
@@ -40,9 +45,8 @@ class MetadataRegistry:
             return app_label[5:]
         return app_label
     def _get_all_apps_for_model(self, model_class):
-        from grit.core.utils.case_conversion import camel_to_snake
         from app.settings import APP_METADATA_SETTINGS
-        model_name_snake = camel_to_snake(model_class.__name__)
+        model_name_snake = self._get_model_key(model_class)
         apps_config = APP_METADATA_SETTINGS.get('APPS', {})
         matching_apps = []
         for app_key, app_config in apps_config.items():
@@ -59,12 +63,10 @@ class MetadataRegistry:
     def get_urlpatterns(self):
         from django.urls import path
         from .views import MetadataViewGenerator
-        from grit.core.utils.case_conversion import camel_to_snake
         patterns = []
         view_generator = MetadataViewGenerator()
         for model_class, metadata_class in self._registry.items():
-            model_name = model_class.__name__
-            model_name_lower = camel_to_snake(model_name)
+            model_name_lower = self._get_model_key(model_class)
             app_names = self._get_all_apps_for_model(model_class)
             primary_app = app_names[0]
             list_view = view_generator.create_list_view(model_class, metadata_class)

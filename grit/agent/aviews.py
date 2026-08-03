@@ -25,16 +25,19 @@ async def threads_runs(request: HttpRequest):
             {'error': 'Thread ID is required'},
             status=status.HTTP_400_BAD_REQUEST
         )
-    if not model_id:
-        return Response(
-            {'error': 'Model ID is required'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
     try:
         memory_store_service = MemoryStoreService()
         user_id = str(user.id)
         stored_agent_id = await sync_to_async(memory_store_service.get_current_agent_id)(user_id, thread_id)
         effective_model_id = stored_agent_id if stored_agent_id else model_id
+        if not effective_model_id:
+            default_agent = await sync_to_async(Agent.objects.get_default_agent)()
+            if not default_agent:
+                return Response(
+                    {'error': 'No default agent configured'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+            effective_model_id = str(default_agent.id)
         agent_detail = await sync_to_async(Agent.objects.get_agent)(agent_id=effective_model_id)
         if not agent_detail:
             return Response(

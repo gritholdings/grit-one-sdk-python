@@ -83,6 +83,19 @@ class AgentManager(models.Manager):
             return agent
         except self.model.DoesNotExist:
             return None
+    def get_default_agent(self):
+        from django.db.models import Q
+        from grit.agent.constants import DEFAULT_MODEL_PREFERENCE, build_model
+        for model_name in DEFAULT_MODEL_PREFERENCE:
+            canonical = build_model(model_name)
+            agent = self.filter(
+                Q(metadata__model=canonical) |
+                Q(metadata__model=model_name) |
+                Q(metadata__model_name=model_name)
+            ).first()
+            if agent:
+                return agent
+        return None
     def get_agent_class(self, agent_class_str: str, model_name: Optional[str] = None, model_provider: Optional[str] = None, enable_knowledge_base: bool = False):
         if not agent_class_str:
             is_claude = model_provider == 'bedrock' or (

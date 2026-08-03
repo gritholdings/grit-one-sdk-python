@@ -272,16 +272,15 @@ def default_config(request: HttpRequest) -> Response:
         config_path = Path(__file__).parent / 'constants' / 'default_system_prompt.json'
         with open(config_path, 'r') as f:
             config = json.load(f)
-        model_name = config.get('model', '')
-        agent = Agent.objects.filter(metadata__model_name=model_name).first()
+        agent = Agent.objects.get_default_agent()
         if not agent:
             return Response(
-                {'error': f'No agent found with model_name: {model_name}'},
+                {'error': 'No agent found for the default model'},
                 status=status.HTTP_404_NOT_FOUND
             )
         return Response({
             'model': str(agent.id),
-            'model_name': model_name,
+            'model_name': agent.metadata.get('model_name', '') if agent.metadata else '',
             'system_prompt': config.get('system_prompt', ''),
         }, status=status.HTTP_200_OK)
     except FileNotFoundError:

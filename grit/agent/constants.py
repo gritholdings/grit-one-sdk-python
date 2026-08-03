@@ -78,6 +78,7 @@ CLAUDE_MODEL_CONFIG = {
     },
 }
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-6"
+DEFAULT_MODEL_PREFERENCE = (DEFAULT_CLAUDE_MODEL, DEFAULT_OPENAI_MODEL)
 BEDROCK_MODEL_CONFIG = {
     "us.anthropic.claude-opus-4-8": {
         "price_per_1m_tokens_input": 5,

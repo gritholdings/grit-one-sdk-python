@@ -25,6 +25,10 @@ from grit.core.utils.permissions import (
 )
 
 
+def get_model_key(model, metadata_class):
+    return getattr(metadata_class, 'model_key', None) or camel_to_snake(model.__name__)
+
+
 def _is_field_readable(
     field_name: str,
     field_perms: dict,
@@ -392,7 +396,7 @@ class MetadataViewGenerator:
         def list_view(request):
             app_label = model._meta.app_label
             model_name = model.__name__
-            model_name_lower = camel_to_snake(model_name)
+            model_name_lower = get_model_key(model, metadata_class)
             permission = f'{app_label}.view_{model_name_lower}'
             import re
             app_name_match = re.match(r'^/app/([^/]+)/', request.path)
@@ -601,7 +605,7 @@ class MetadataViewGenerator:
         @login_required
         def detail_view(request, **kwargs):
             model_name = model.__name__
-            model_name_lower = camel_to_snake(model_name)
+            model_name_lower = get_model_key(model, metadata_class)
             id_param = f'{model_name_lower}_id'
             app_label = model._meta.app_label
             permission = f'{app_label}.view_{model_name_lower}'
@@ -968,7 +972,7 @@ class MetadataViewGenerator:
         @require_http_methods(["GET", "POST"])
         def create_view(request):
             model_name = model.__name__
-            model_name_lower = camel_to_snake(model_name)
+            model_name_lower = get_model_key(model, metadata_class)
             app_label = model._meta.app_label
             permission = f'{app_label}.add_{model_name_lower}'
             if not request.user.is_superuser:
@@ -1174,7 +1178,7 @@ class MetadataViewGenerator:
         @require_http_methods(["POST"])
         def update_view(request, **kwargs):
             model_name = model.__name__
-            model_name_lower = camel_to_snake(model_name)
+            model_name_lower = get_model_key(model, metadata_class)
             id_param = f'{model_name_lower}_id'
             app_label = model._meta.app_label
             permission = f'{app_label}.change_{model_name_lower}'
@@ -1258,7 +1262,7 @@ class MetadataViewGenerator:
             import logging
             logger = logging.getLogger(__name__)
             model_name = model.__name__
-            model_name_lower = camel_to_snake(model_name)
+            model_name_lower = get_model_key(model, metadata_class)
             id_param = f'{model_name_lower}_id'
             inline_model_name = kwargs.get('inline_model')
             object_id = kwargs.get(id_param)
@@ -1328,7 +1332,7 @@ class MetadataViewGenerator:
         def available_items_view(request, **kwargs):
             import json
             model_name = model.__name__
-            model_name_lower = camel_to_snake(model_name)
+            model_name_lower = get_model_key(model, metadata_class)
             id_param = f'{model_name_lower}_id'
             inline_type = kwargs.get('inline_type')
             object_id = kwargs.get(id_param)
@@ -1375,7 +1379,7 @@ class MetadataViewGenerator:
         @require_http_methods(["POST"])
         def delete_view(request, **kwargs):
             model_name = model.__name__
-            model_name_lower = camel_to_snake(model_name)
+            model_name_lower = get_model_key(model, metadata_class)
             id_param = f'{model_name_lower}_id'
             app_label = model._meta.app_label
             permission = f'{app_label}.delete_{model_name_lower}'
@@ -1417,7 +1421,7 @@ class MetadataViewGenerator:
         @require_http_methods(["POST"])
         def bulk_action_view(request):
             model_name = model.__name__
-            model_name_lower = camel_to_snake(model_name)
+            model_name_lower = get_model_key(model, metadata_class)
             app_label = model._meta.app_label
             try:
                 body = json.loads(request.body)
