@@ -9,6 +9,7 @@ MFA_EXEMPT_PATHS = ['/auth/mfa/', '/auth/login/', '/auth/logout/', '/auth/signup
 class SessionActivityMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
+
     def __call__(self, request):
         response = self.get_response(request)
         if not hasattr(request, 'user') or not request.user.is_authenticated:
@@ -35,6 +36,7 @@ class SessionActivityMiddleware:
 class MFAEnforcementMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
+
     def __call__(self, request):
         path = request.path
         if any(path.startswith(p) for p in MFA_EXEMPT_PATHS):

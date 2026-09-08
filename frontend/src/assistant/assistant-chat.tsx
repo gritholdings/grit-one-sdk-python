@@ -14,7 +14,6 @@ export function AssistantChat({ onClose }: AssistantChatProps) {
   const [currentThreadId, setCurrentThreadId] = useState<string>('');
   const [initialMessages, setInitialMessages] = useState<Message[] | null>(null);
 
-  // Authenticate user
   useEffect(() => {
     const authenticate = async () => {
       try {
@@ -32,7 +31,6 @@ export function AssistantChat({ onClose }: AssistantChatProps) {
     authenticate();
   }, []);
 
-  // Load messages when thread ID changes
   useEffect(() => {
     async function loadMessages() {
       if (!currentThreadId) {
@@ -58,7 +56,6 @@ export function AssistantChat({ onClose }: AssistantChatProps) {
     }
   }, [currentThreadId, user]);
 
-  // Handle new thread creation
   const handleNewThread = (threadId: string) => {
     setCurrentThreadId(threadId);
   };

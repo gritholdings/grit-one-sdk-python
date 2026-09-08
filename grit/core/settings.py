@@ -165,10 +165,12 @@ if DJANGO_ENV == 'PROD' or DJANGO_ENV == 'STAGING':
         DEBUG_PROPAGATE_EXCEPTIONS = True
         from django.views.debug import technical_500_response
         import sys
+
         def custom_server_error(request):
             return technical_500_response(request, *sys.exc_info())
         handler500 = custom_server_error
         from whitenoise.storage import CompressedManifestStaticFilesStorage
+
         class NonStrictManifestStaticFilesStorage(CompressedManifestStaticFilesStorage):
             manifest_strict = False
 elif DJANGO_ENV == 'DEV':

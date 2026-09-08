@@ -68,11 +68,8 @@ export function NavActions({ groups = defaultGroups, deleteUrl, modelName, bulkA
   const [showCreateDialog, setShowCreateDialog] = React.useState(false)
   const [createUrl, setCreateUrl] = React.useState<string>("")
   
-  // Ensure groups is always an array
   const validGroups = Array.isArray(groups) ? groups : defaultGroups
 
-  // Find the create action's URL among the action groups (used when the
-  // dialog is opened from a URL rather than a click).
   const findCreateUrl = React.useCallback(() => {
     for (const group of validGroups) {
       for (const item of group) {
@@ -82,20 +79,16 @@ export function NavActions({ groups = defaultGroups, deleteUrl, modelName, bulkA
     return ''
   }, [validGroups])
 
-  // Open the create dialog and reflect it in the URL as .../list/new without
-  // a page reload, so the popup is shareable and survives a refresh.
   const openCreateDialog = (url: string) => {
     setCreateUrl(url)
     setShowCreateDialog(true)
     const { pathname, search, hash } = window.location
     const base = pathname.replace(/\/$/, '')
-    // Only rewrite when on a model list view and not already at .../list/new.
     if (/\/m\/[^/]+\/list$/.test(base)) {
       window.history.pushState({ createDialog: true }, '', `${base}/new${search}${hash}`)
     }
   }
 
-  // Close the create dialog and revert the URL from .../list/new to .../list.
   const handleCreateDialogChange = (open: boolean) => {
     setShowCreateDialog(open)
     if (!open) {
@@ -107,7 +100,6 @@ export function NavActions({ groups = defaultGroups, deleteUrl, modelName, bulkA
     }
   }
 
-  // Auto-open the dialog when the page was loaded directly at .../list/new.
   React.useEffect(() => {
     if (!autoOpenCreate) return
     const url = findCreateUrl()
@@ -115,11 +107,9 @@ export function NavActions({ groups = defaultGroups, deleteUrl, modelName, bulkA
       setCreateUrl(url)
       setShowCreateDialog(true)
     }
-    // Run once on mount; the deep-link state is fixed at load time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Keep the dialog in sync with browser Back/Forward navigation.
   React.useEffect(() => {
     const onPopState = () => {
       if (/\/list\/new\/?$/.test(window.location.pathname)) {
@@ -137,14 +127,12 @@ export function NavActions({ groups = defaultGroups, deleteUrl, modelName, bulkA
   }, [findCreateUrl])
 
 
-  // Add delete option to the first group if deleteUrl is provided
   const enhancedGroups = React.useMemo(() => {
     if (!deleteUrl) return validGroups
     
     const newGroups = [...validGroups]
     const firstGroup = newGroups[0] || []
     
-    // Add delete option to the first group
     const deleteOption = {
       label: 'Delete',
       icon: Trash2,
@@ -153,7 +141,6 @@ export function NavActions({ groups = defaultGroups, deleteUrl, modelName, bulkA
       method: 'POST' as const
     }
     
-    // Add delete option to the end of the first group
     newGroups[0] = [...firstGroup, deleteOption]
     
     return newGroups
@@ -218,7 +205,6 @@ export function NavActions({ groups = defaultGroups, deleteUrl, modelName, bulkA
     setIsDeleting(true)
     
     try {
-      // Get CSRF token from cookies
       const getCookie = (name: string) => {
         const value = `; ${document.cookie}`
         const parts = value.split(`; ${name}=`)
@@ -241,7 +227,6 @@ export function NavActions({ groups = defaultGroups, deleteUrl, modelName, bulkA
       if (response.ok) {
         const data = await response.json()
         if (data.success && data.redirect_url) {
-          // Redirect to the list view or specified URL
           window.location.href = data.redirect_url
         }
       } else {
@@ -291,19 +276,15 @@ export function NavActions({ groups = defaultGroups, deleteUrl, modelName, bulkA
                           <SidebarMenuButton
                             onClick={async () => {
                               if (item.component) {
-                                // Show component-based action in dialog
                                 setIsOpen(false)
                                 setShowComponentDialog({ component: item.component, props: item.props })
                               } else if (item.action === 'create') {
-                                // Show create form dialog and sync URL to .../list/new
                                 setIsOpen(false)
                                 openCreateDialog(item.url || '')
                               } else if (item.action === 'delete') {
-                                // Show delete confirmation dialog
                                 setIsOpen(false)
                                 setShowDeleteDialog(true)
                               } else if (item.action === 'summarize') {
-                                // Open assistant with record context for summarization
                                 setIsOpen(false)
                                 window.dispatchEvent(new CustomEvent('openAssistantWithContext', {
                                   detail: {
@@ -313,9 +294,7 @@ export function NavActions({ groups = defaultGroups, deleteUrl, modelName, bulkA
                                   }
                                 }))
                               } else if (item.url && item.method === 'POST') {
-                                // Handle POST request for actions
                                 try {
-                                  // Get CSRF token from cookies
                                   const getCookie = (name: string) => {
                                     const value = `; ${document.cookie}`
                                     const parts = value.split(`; ${name}=`)
@@ -338,41 +317,32 @@ export function NavActions({ groups = defaultGroups, deleteUrl, modelName, bulkA
                                   if (response.ok) {
                                     const data = await response.json()
                                     if (data.success) {
-                                      // Dynamically determine the ID field and redirect
-                                      // First try to find an ID field based on modelName
                                       let recordId: string | undefined
                                       let redirectModelName = modelName
                                       
                                       if (modelName) {
-                                        // Try model-specific ID field pattern (e.g., course_id for Course)
                                         const modelSpecificField = `${modelName.toLowerCase()}_id`
                                         recordId = data[modelSpecificField]
                                       }
                                       
-                                      // If no model-specific field found, try generic 'id' field
                                       if (!recordId && data.id) {
                                         recordId = data.id
                                       }
                                       
-                                      // If still no ID found, look for any field ending with '_id'
                                       if (!recordId) {
                                         const idField = Object.keys(data).find(key => key.endsWith('_id'))
                                         if (idField) {
                                           recordId = data[idField]
-                                          // Extract model name from field name if modelName not provided
                                           if (!redirectModelName) {
-                                            // Convert field like 'course_id' to 'Course'
                                             const modelFromField = idField.replace('_id', '')
                                             redirectModelName = modelFromField.charAt(0).toUpperCase() + modelFromField.slice(1)
                                           }
                                         }
                                       }
                                       
-                                      // Redirect if we found an ID and model name
                                       if (recordId && redirectModelName) {
                                         window.location.href = `/r/${redirectModelName}/${recordId}/view`
                                       } else {
-                                        // Default: refresh the current page
                                         window.location.reload()
                                       }
                                     }

@@ -6,12 +6,14 @@ from scripts.deploy import detect_provider, deploy, build_image
 class ManagementUtility:
     def __init__(self, argv=None):
         self.argv = argv or sys.argv[:]
+
     def _get_option(self, name):
         prefix = f"{name}="
         for arg in self.argv[2:]:
             if arg.startswith(prefix):
                 return arg[len(prefix):]
         return None
+
     def execute(self):
         try:
             subcommand = self.argv[1]

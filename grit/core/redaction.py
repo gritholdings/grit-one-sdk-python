@@ -12,29 +12,29 @@ MIN_CONFIDENCE = 0.5
 MAX_PDF_PAGES = 50
 COMPREHEND_LANGUAGE_CODE = 'en'
 SSN_REGEX = re.compile(r'(?<!\d)\d{3}[-\s]\d{2}[-\s]\d{4}(?!\d)')
+
+
 @dataclass(frozen=True)
-
-
 class BoundingBox:
     left: float
     top: float
     width: float
     height: float
+
+
 @dataclass(frozen=True)
-
-
 class Word:
     text: str
     box: BoundingBox
+
+
 @dataclass(frozen=True)
-
-
 class Span:
     begin: int
     end: int
+
+
 @dataclass
-
-
 class RedactionResult:
     content: bytes
     status: str

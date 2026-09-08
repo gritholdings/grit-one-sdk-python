@@ -15,6 +15,7 @@ class KnowledgeBaseClient:
     def __init__(self, bucket_name=None):
         self.s3_client = S3Client(bucket_name=bucket_name)
         self.github_client = GithubClient(token=None)
+
     def upload_github_folder_to_s3(
         self,
         github_owner: str,
@@ -53,6 +54,7 @@ class KnowledgeBaseClient:
             "total_files_uploaded": len(files_info),
             "files_removed": len(to_delete),
         }
+
     def sync_data_sources_to_knowledge_files(self):
         total_files_uploaded = 0
         files_removed = 0

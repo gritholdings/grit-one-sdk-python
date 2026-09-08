@@ -119,6 +119,7 @@ class ClariDataAutomationService:
             })
             invocation.save()
         return invocation
+
     @staticmethod
     def _process_through_blueprints(project: DataAutomationProject, call_data: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         if not project.blueprints.exists():
@@ -142,6 +143,7 @@ class ClariDataAutomationService:
                 processed_call['_original_call_id'] = call.get('call_id')
                 processed_data.append(processed_call)
         return processed_data
+
     @staticmethod
     def _extract_field_value(call_data: Dict[str, Any], field_name: str, field_config: Dict[str, Any]) -> Any:
         field_mappings = {
@@ -176,6 +178,7 @@ class ClariDataAutomationService:
             return value
         else:
             return call_data.get(field_name)
+
     @staticmethod
     def _extract_transcript_text(call_data: Dict[str, Any], include_speakers: bool = True) -> str:
         transcript = call_data.get('transcript', [])
@@ -192,6 +195,7 @@ class ClariDataAutomationService:
             else:
                 text_segments.append(text)
         return "\n".join(text_segments)
+
     @staticmethod
     def _get_date_range(call_data: List[Dict[str, Any]]) -> Dict[str, str]:
         if not call_data:
@@ -203,6 +207,7 @@ class ClariDataAutomationService:
             'start': min(dates),
             'end': max(dates)
         }
+
     @staticmethod
     def get_clari_analytics_from_data(call_data: List[Dict[str, Any]]) -> Dict[str, Any]:
         if not call_data:
@@ -222,6 +227,7 @@ class ClariDataAutomationService:
             'total_deal_value': total_deal_value,
             'avg_deal_value': round(avg_deal_value, 2),
         }
+
     @staticmethod
     def get_clari_analytics(invocation: DataAutomationInvocation) -> Dict[str, Any]:
         if not invocation.metadata or invocation.status != DataAutomationInvocation.Status.SUCCESS:

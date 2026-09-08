@@ -11,7 +11,6 @@ import { useScrollToBottom } from './use-scroll-to-bottom';
 
 import { Block } from './block';
 import type { UIBlock } from './block';
-// import { BlockStreamHandler } from './block-stream-handler';
 import { MultimodalInput } from './multimodal-input';
 import { Overview } from './overview';
 
@@ -34,10 +33,8 @@ export function Chat({
   onNewThread?: (threadId: string) => void;
   disableAttachmentUiButton?: boolean;
 }) {
-  // Initialize threadIdRef with the passed-in id prop
   const threadIdRef = useRef<string>(id);
 
-  // Update threadIdRef whenever the id prop changes
   useEffect(() => {
     threadIdRef.current = id;
   }, [id]);
@@ -56,11 +53,9 @@ export function Chat({
   };
 
   const ensureThreadExists = async () => {
-    // If no threadId is available, create one
     if (!threadIdRef.current) {
       const newThreadId = await createThread();
       threadIdRef.current = newThreadId;
-      // Notify parent component about the new thread
       onNewThread?.(newThreadId);
     }
     return threadIdRef.current;
@@ -108,7 +103,6 @@ export function Chat({
     modelId: selectedModelOptions.modelId,
     initialMessages,
     onFinish: () => {
-      // mutate('/api/history');
     },
     ensureThreadExists
   });
@@ -132,23 +126,19 @@ export function Chat({
           }
 
           {messages.map((message, index) => {
-            // Skip if this is a grouped user_image (not the first one in a sequence)
             if (message.role === 'user_image' && index > 0 && messages[index - 1]?.role === 'user_image') {
               return null;
             }
 
-            // Check if this is the start of a user_image group
             if (message.role === 'user_image') {
               const imageGroup: Message[] = [message];
               let nextIndex = index + 1;
 
-              // Collect consecutive user_image messages
               while (nextIndex < messages.length && messages[nextIndex]?.role === 'user_image') {
                 imageGroup.push(messages[nextIndex]);
                 nextIndex++;
               }
 
-              // If there's more than one image, create enhanced message with metadata
               if (imageGroup.length > 1) {
                 const totalPages = imageGroup.length;
                 const enhancedMessage = {
@@ -173,7 +163,6 @@ export function Chat({
               }
             }
 
-            // Regular message rendering
             return (
               <PreviewMessage
                 key={message.id}

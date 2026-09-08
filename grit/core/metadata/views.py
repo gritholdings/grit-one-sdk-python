@@ -178,6 +178,7 @@ def _discover_related_models(parent_model):
     registered = meta_registry.get_registered_models()
     discovered = []
     seen = set()
+
     def add(related_model, alias=None):
         if related_model in seen:
             return
@@ -600,6 +601,7 @@ class MetadataViewGenerator:
             )
         list_view.__name__ = f'{model.__name__.lower()}_listview'
         return list_view
+
     @staticmethod
     def create_detail_view(model, metadata_class):
         @login_required
@@ -966,6 +968,7 @@ class MetadataViewGenerator:
             return JsonResponse({'object': obj_data, 'fieldsets': fieldsets, 'inlines': inlines_data}, encoder=DjangoJSONEncoder)
         detail_view.__name__ = f'{model.__name__.lower()}_detailview'
         return detail_view
+
     @staticmethod
     def create_create_view(model, metadata_class):
         @login_required
@@ -1172,6 +1175,7 @@ class MetadataViewGenerator:
                     return JsonResponse({'success': False, 'error': str(e)}, status=400)
         create_view.__name__ = f'{model.__name__.lower()}_create'
         return create_view
+
     @staticmethod
     def create_update_view(model, metadata_class):
         @login_required
@@ -1254,6 +1258,7 @@ class MetadataViewGenerator:
                     return JsonResponse({'success': False, 'error': str(e)}, status=400)
         update_view.__name__ = f'{model.__name__.lower()}_update'
         return update_view
+
     def create_inline_update_view(self, model, metadata_class):
         @login_required
         @require_http_methods(["POST"])
@@ -1327,6 +1332,7 @@ class MetadataViewGenerator:
                 return JsonResponse({'error': f'Failed to update: {str(e)}'}, status=500)
         inline_update_view.__name__ = f'{model.__name__.lower()}_inline_update'
         return inline_update_view
+
     def create_available_items_view(self, model, metadata_class):
         @login_required
         def available_items_view(request, **kwargs):
@@ -1373,6 +1379,7 @@ class MetadataViewGenerator:
             return JsonResponse({'items': []})
         available_items_view.__name__ = f'{model.__name__.lower()}_available_items'
         return available_items_view
+
     @staticmethod
     def create_delete_view(model, metadata_class):
         @login_required
@@ -1415,6 +1422,7 @@ class MetadataViewGenerator:
                 }, status=400)
         delete_view.__name__ = f'{model.__name__.lower()}_delete'
         return delete_view
+
     @staticmethod
     def create_bulk_action_view(model, metadata_class):
         @login_required
@@ -1475,6 +1483,7 @@ class LegacyRedirectView:
         self.app_name = app_name
         self.model_name = model_name
         self.pattern_type = pattern_type
+
     @classmethod
     def as_view(cls, **initkwargs):
         def view(request, **kwargs):

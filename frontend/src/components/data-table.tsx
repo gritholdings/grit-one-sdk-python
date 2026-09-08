@@ -93,7 +93,6 @@ export const columns: ColumnDef<Record<string, unknown>>[] = [
     cell: ({ row }) => {
       const amount = parseFloat(row.getValue("amount"))
 
-      // Format the amount as a dollar amount
       const formatted = new Intl.NumberFormat("en-US", {
         style: "currency",
         currency: "USD",
@@ -160,7 +159,6 @@ export function DataTable<TData, TValue>({
   )
   const [searchValue, setSearchValue] = React.useState(searchQuery)
 
-  // Handle search submission on Enter key
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       const searchParam = searchValue.trim()
@@ -170,13 +168,11 @@ export function DataTable<TData, TValue>({
       } else {
         url.searchParams.delete("search")
       }
-      // Reset to page 1 when searching
       url.searchParams.delete("page")
       window.location.href = url.toString()
     }
   }
 
-  // Build pagination URL preserving search query
   const buildPageUrl = (page: number) => {
     const params = new URLSearchParams()
     params.set("page", String(page))
@@ -213,7 +209,6 @@ export function DataTable<TData, TValue>({
     },
   })
 
-  // Report selected row IDs to parent when selection changes
   React.useEffect(() => {
     if (onSelectionChange) {
       const selectedIds = table.getFilteredSelectedRowModel().rows.map(
@@ -313,7 +308,6 @@ export function DataTable<TData, TValue>({
       <div className="flex items-center justify-end space-x-2 py-4">
         <div className="text-muted-foreground flex-1 text-sm">
           {pagination ? (
-            // Server-side pagination: show accurate totals
             <>
               {table.getFilteredSelectedRowModel().rows.length > 0 && (
                 <>{table.getFilteredSelectedRowModel().rows.length} selected. </>
@@ -326,7 +320,6 @@ export function DataTable<TData, TValue>({
               )}
             </>
           ) : (
-            // Client-side pagination fallback
             <>
               {table.getFilteredSelectedRowModel().rows.length} of{" "}
               {table.getFilteredRowModel().rows.length} row(s) selected.
@@ -335,7 +328,6 @@ export function DataTable<TData, TValue>({
         </div>
         <div className="space-x-2">
           {pagination ? (
-            // Server-side pagination: use href-based navigation
             <>
               <Button
                 variant="outline"
@@ -363,7 +355,6 @@ export function DataTable<TData, TValue>({
               </Button>
             </>
           ) : (
-            // Client-side pagination fallback
             <>
               <Button
                 variant="outline"

@@ -61,7 +61,6 @@ export function InlineEditDialog({
   const [isSaving, setIsSaving] = useState(false)
   const [originalItemIds, setOriginalItemIds] = useState<Set<string>>(new Set())
 
-  // Helper to get the actual item ID
   const getItemId = (item: InlineItem): string => {
     if (item.student && typeof item.student === 'object') {
       return (item.student as any).id
@@ -71,12 +70,10 @@ export function InlineEditDialog({
     return item.id
   }
 
-  // Initialize selected items from inline config
   useEffect(() => {
     if (isOpen && inlineConfig) {
       const items = inlineConfig.items || []
       setSelectedItems(items)
-      // Use getItemId helper to get the correct ID for both direct and through models
       setOriginalItemIds(new Set(items.map(item => getItemId(item))))
       setSelectedAvailable(new Set())
       setSelectedCurrent(new Set())
@@ -84,26 +81,20 @@ export function InlineEditDialog({
     }
   }, [isOpen, inlineConfig])
 
-  // Fetch available items from the backend
   const fetchAvailableItems = async () => {
     setIsLoading(true)
     setError(null)
     
     try {
-      // Determine the related model to fetch based on inline model name
       let endpoint = ""
       const inlineModelName = inlineConfig.model_name.toLowerCase()
       
-      // For Course students/teachers, we need to fetch from a special endpoint
-      // that returns all available students/teachers
       const modelNameLower = modelName.toLowerCase()
       
       if (inlineModelName.includes("student") || inlineModelName.includes("teacher")) {
-        // Use a special endpoint to get available students/teachers for the course
         const inlineType = inlineModelName.includes("student") ? "students" : "teachers"
         endpoint = `/r/Course/${recordId}/available_${inlineType}/`
       } else {
-        // Generic fallback - try to extract the related model name
         const relatedModel = inlineConfig.fields[0]?.replace(/_/g, "")
         if (relatedModel) {
           endpoint = `/m/${relatedModel.charAt(0).toUpperCase() + relatedModel.slice(1)}/list`
@@ -111,7 +102,6 @@ export function InlineEditDialog({
       }
 
       if (!endpoint) {
-        // If no endpoint found, return empty list (no available items to add)
         setAvailableItems([])
         return
       }
@@ -123,7 +113,6 @@ export function InlineEditDialog({
       })
 
       if (!response.ok) {
-        // For now, if the endpoint doesn't exist, just show no available items
         if (response.status === 404) {
           setAvailableItems([])
           return
@@ -134,9 +123,7 @@ export function InlineEditDialog({
       const data = await response.json()
       const allItems = data.objects || data.items || []
       
-      // Filter out already selected items
       const selectedIds = new Set(selectedItems.map(item => {
-        // For through models, get the actual related object ID
         if (item.student && typeof item.student === 'object') {
           return (item.student as any).id
         } else if (item.teacher && typeof item.teacher === 'object') {
@@ -149,14 +136,12 @@ export function InlineEditDialog({
       setAvailableItems(available)
     } catch (err) {
       console.error("Error fetching available items:", err)
-      // Don't show error for missing endpoints, just show empty list
       setAvailableItems([])
     } finally {
       setIsLoading(false)
     }
   }
 
-  // Filter available items based on search
   const filteredAvailable = availableItems.filter(item => {
     if (!searchTerm) return true
     const searchLower = searchTerm.toLowerCase()
@@ -165,7 +150,6 @@ export function InlineEditDialog({
     )
   })
 
-  // Handle moving items between lists
   const moveToSelected = () => {
     const itemsToMove = availableItems.filter(item => selectedAvailable.has(item.id))
     setSelectedItems([...selectedItems, ...itemsToMove])
@@ -175,7 +159,6 @@ export function InlineEditDialog({
 
   const moveToAvailable = () => {
     const itemsToMove = selectedItems.filter(item => {
-      // For through models, check the actual related object ID
       const itemId = getItemId(item)
       return selectedCurrent.has(itemId)
     })
@@ -187,19 +170,15 @@ export function InlineEditDialog({
     setSelectedCurrent(new Set())
   }
 
-  // Helper to get display name for an item
   const getItemDisplay = (item: InlineItem): string => {
-    // For through models, display the related object
     if (item.student && typeof item.student === 'object') {
       return (item.student as any).name || String(item.student)
     } else if (item.teacher && typeof item.teacher === 'object') {
       return (item.teacher as any).name || String(item.teacher)
     }
-    // For direct items
     return item.name ? String(item.name) : (item.email ? String(item.email) : String(item.id))
   }
 
-  // Toggle selection
   const toggleAvailableSelection = (id: string) => {
     const newSelected = new Set(selectedAvailable)
     if (newSelected.has(id)) {
@@ -221,35 +200,29 @@ export function InlineEditDialog({
     setSelectedCurrent(newSelected)
   }
 
-  // Handle save
   const handleSave = async () => {
     setIsSaving(true)
     setError(null)
 
     try {
-      // Calculate changes
       const currentIds = new Set(selectedItems.map(item => getItemId(item)))
       const addIds: string[] = []
       const removeIds: string[] = []
 
-      // Find items to add (in current but not in original)
       currentIds.forEach(id => {
         if (!originalItemIds.has(id)) {
           addIds.push(id)
         }
       })
 
-      // Find items to remove (in original but not in current)
       originalItemIds.forEach(id => {
         if (!currentIds.has(id)) {
           removeIds.push(id)
         }
       })
 
-      // Call the save handler and reload immediately without updating UI
       await onSave(addIds, removeIds)
       
-      // Reload the page immediately without closing dialog or updating state
       window.location.reload()
     } catch (err) {
       console.error("Error saving changes:", err)

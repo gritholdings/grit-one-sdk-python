@@ -43,6 +43,7 @@ class BaseOpenAIAgent:
         self.current_agent = None
         self.agent_instance = None
         self.handoff_context = handoff_context
+
     async def initialize(self):
         if self._initialized:
             return
@@ -51,21 +52,27 @@ class BaseOpenAIAgent:
             raise ValueError("Config cannot be None")
         self.memory_store_service = MemoryStoreService()
         self._initialized = True
+
     @classmethod
     async def create(cls, config: Optional[AgentConfig] = None, **kwargs) -> 'BaseOpenAIAgent':
         instance = cls(config=config, **kwargs)
         await instance.initialize()
         return instance
+
     def get_agent_config(self):
         return None
+
     def create_new_thread(self, session_key: str) -> str:
         thread_id = str(uuid.uuid4())
         return thread_id
+
     def get_agent_instructions_context(self) -> dict:
         return {}
+
     def get_agent_instructions(self) -> str:
         context = self.get_agent_instructions_context()
         return Agent.objects.get_formatted_prompt_template(self.config.id, context)
+
     def _build_tools(self):
         tools = []
         if self.config.enable_web_search:
@@ -74,6 +81,7 @@ class BaseOpenAIAgent:
             directories = materialize_knowledge_bases(self.config.knowledge_bases)
             tools.extend(build_knowledge_base_tools(directories))
         return tools
+
     def _build_handoff_agents(self):
         sub_agents = Agent.objects.get_sub_agents(self.config.id)
         handoff_agents = []
@@ -91,11 +99,13 @@ class BaseOpenAIAgent:
             )
             handoff_agents.append(sub_agent_instance)
         return handoff_agents
+
     def _build_model_settings(self):
         model_settings_kwargs = {"max_tokens": 16000}
         if self.config.reasoning_effort and _supports_reasoning(self.config.model_name):
             model_settings_kwargs["reasoning"] = Reasoning(effort=self.config.reasoning_effort)
         return ModelSettings(**model_settings_kwargs)
+
     def create_agent(self):
         instructions = self.get_agent_instructions()
         tools = self._build_tools()
@@ -111,6 +121,7 @@ class BaseOpenAIAgent:
             model_settings=self._build_model_settings()
         )
         return created_agent
+
     def build_messages(self, user_id: str, thread_id: str, new_message: str):
         if user_id is None or thread_id is None or new_message is None:
             raise ValueError("user_id, thread_id and new_message cannot be None")
@@ -180,16 +191,20 @@ class BaseOpenAIAgent:
         }
         messages:list = memories_list + [formatted_new_message]
         return messages
+
     def on_agent_start(self):
         pass
+
     def on_agent_end(self, user_id: str, thread_id: str, new_message: str, final_output: str):
         namespace_for_memory = ("memories", user_id)
         self.memory_store_service.upsert_memory(
             namespace_for_memory, thread_id, 'conversation_history',
             {"role": "assistant", "content": final_output})
         self.memory_store_service.close()
+
     def detect_handoff_from_function_calls(self, function_calls: list) -> tuple[bool, str, str]:
         return False, "", ""
+
     async def handoff_to_agent(self, agent_id: str, user, thread_id: str, conversation_history: list) -> 'BaseOpenAIAgent':
         try:
             target_sub_agent = await sync_to_async(Agent.objects.get)(id=agent_id)
@@ -220,6 +235,7 @@ class BaseOpenAIAgent:
             )
         await sync_to_async(sub_agent.memory_store_service.set_current_agent_id)(user_id=user_id, thread_id=thread_id, agent_id=agent_id)
         return sub_agent
+
     async def process_chat(self, user, thread_id: str, new_message: str, data_type: str = "text", file_metadata: dict = None) -> AsyncGenerator[str, None]:
         if not self._initialized:
             await self.initialize()
@@ -227,7 +243,7 @@ class BaseOpenAIAgent:
         is_stripecustomer = await sync_to_async(hasattr)(user, 'stripecustomer')
         record_usage = None
         if getattr(self.config, 'record_usage_for_payment', False) and is_stripecustomer:
-            units_remaining = await sync_to_async(lambda: user.stripecustomer.units_remaining)()
+            units_remaining = await sync_to_async(lambda: user.stripecustomer.credit_balance())()
             if units_remaining <= 0:
                 yield "You have run out of units. Please purchase more units to continue using the service."
                 return
@@ -336,6 +352,7 @@ class BaseOpenAIUserModeAgent(BaseOpenAIAgent):
     def __init__(self, config: Optional[AgentConfig] = None, handoff_context: Optional[dict] = None, **kwargs):
         super().__init__(config, handoff_context, **kwargs)
         self.request = kwargs.get('request', None)
+
     def _build_tools(self):
         from agents import function_tool
         from .mcp_server import mcp_registry
@@ -363,6 +380,7 @@ The params argument is optional and varies by operation:
 """,
                 strict_mode=False
             )
+
             async def mcp_query(model_name: str, operation: str, params: Optional[dict] = None):
                 valid_operations = ['list', 'retrieve', 'search']
                 if operation not in valid_operations:

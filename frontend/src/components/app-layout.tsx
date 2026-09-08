@@ -15,36 +15,13 @@ import {
 } from "@/components/ui/sidebar"
 
 interface AppLayoutProps {
-  /** The title to display in the breadcrumb */
   title: string
-  /** The tool component to render */
   children: ReactNode
-  /** Optional app configurations to pass to the sidebar */
   appConfigurations?: string | Record<string, any>
-  /** Optional custom sidebar component to replace the default AppSidebar */
   customSidebar?: ReactNode
-  /** Optional className for the content area */
   contentClassName?: string
 }
 
-/**
- * Generic layout wrapper for tools that provides consistent structure with sidebar,
- * breadcrumb navigation, and header actions.
- *
- * @example
- * ```tsx
- * import AppLayout from "@/components/showcases/app-layout"
- * import MyTool from "./my-tool"
- *
- * export default function AppMyTool({ appConfigurations }) {
- *   return (
- *     <AppLayout title="My Tool" appConfigurations={appConfigurations}>
- *       <MyTool />
- *     </AppLayout>
- *   )
- * }
- * ```
- */
 export default function AppLayout({ title, children, appConfigurations, customSidebar, contentClassName }: AppLayoutProps) {
   return (
     <SidebarProvider>

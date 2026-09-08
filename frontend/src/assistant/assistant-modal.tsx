@@ -4,7 +4,6 @@ import { AssistantChatSimple } from './assistant-chat-simple';
 
 const STORAGE_KEY = 'assistant_sidebar_open';
 
-// Type for summarization context passed via events
 interface SummarizeContext {
   context: Record<string, unknown>;
   modelName: string;
@@ -12,7 +11,6 @@ interface SummarizeContext {
 }
 
 export function AssistantModal() {
-  // Initialize state from sessionStorage
   const [isOpen, setIsOpen] = useState(() => {
     if (typeof window !== 'undefined') {
       return sessionStorage.getItem(STORAGE_KEY) === 'true';
@@ -20,13 +18,10 @@ export function AssistantModal() {
     return false;
   });
 
-  // State for summarization context (passed to chat for auto-submit)
   const [summarizeContext, setSummarizeContext] = useState<SummarizeContext | null>(null);
 
-  // Persist state to sessionStorage whenever it changes
   useEffect(() => {
     sessionStorage.setItem(STORAGE_KEY, String(isOpen));
-    // Dispatch event so other components can react to sidebar state changes
     window.dispatchEvent(new CustomEvent('assistantSidebarChange', { detail: { isOpen } }));
   }, [isOpen]);
 
@@ -39,17 +34,14 @@ export function AssistantModal() {
   }, []);
 
   useEffect(() => {
-    // Listen for toggle event from header button
     const handleToggleAssistant = () => {
       toggleSidebar();
     };
 
-    // Keep backward compatibility with openAssistant event
     const handleOpenAssistant = () => {
       setIsOpen(true);
     };
 
-    // Handle openAssistantWithContext for summarization feature
     const handleOpenAssistantWithContext = (event: CustomEvent<SummarizeContext>) => {
       setSummarizeContext(event.detail);
       setIsOpen(true);

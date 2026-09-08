@@ -20,12 +20,16 @@ class AWSS3Client:
             region_name="us-east-1"
         )
         self._s3_client = self._session.client('s3')
+
     def get_session(self):
         return self._session
+
     def get_location(self):
         return self._session.client('location')
+
     def get_s3(self):
         return self._session.client('s3')
+
     def delete_s3_object(self, bucket_name, object_key):
         s3 = self.get_s3()
         response = requests.head(f'https://{bucket_name}.s3.amazonaws.com/{object_key}')
@@ -40,6 +44,7 @@ class AWSS3Client:
             print(f'Successfully deleted {object_key} from {bucket_name}')
         except Exception as e:
             print(f'Error: {e}')
+
     def download_s3_file_by_prefix(self, bucket_name, prefix, download_path='.'):
         s3 = self.get_s3()
         try:
@@ -58,6 +63,7 @@ class AWSS3Client:
             return local_file_path
         except Exception as e:
             raise Exception(f'Error download_s3_file_by_prefix: {e}')
+
     def upload_s3_file(self, bucket_name: str, local_file_path: str, s3_key: str):
         try:
             self._s3_client.upload_file(
@@ -73,6 +79,7 @@ class BedrockClient:
     def __init__(self):
         self._session = create_session()
         self._bedrock_agent_client = self._session.client(service_name="bedrock-agent-runtime")
+
     def retrieve_from_knowledge_base(self, knowledge_base_id, query, max_results=5):
         response = self._bedrock_agent_client.retrieve(
             knowledgeBaseId=knowledge_base_id,

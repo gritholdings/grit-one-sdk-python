@@ -37,12 +37,10 @@ export function ModelSelector({
   const [models, setModels] = useState<Array<Model>>([]);
   const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
   const hasInitialized = useRef(false);
-  // Capture the query parameter immediately on component creation, before any cleanup
   const initialModelFromQuery = useRef<string | null>(
     new URLSearchParams(window.location.search).get('model')
   );
 
-  // Determine the selected model; fallback to first option if none selected.
   const selectedModel = useMemo(() => {
     if (selectedModelId) {
       return models.find((m) => m.id === selectedModelId);
@@ -53,7 +51,6 @@ export function ModelSelector({
   useEffect(() => {
     async function fetchModels() {
       try {
-        // If already initialized, skip re-initialization
         if (hasInitialized.current) {
           return;
         }
@@ -65,20 +62,15 @@ export function ModelSelector({
         const fetchedModels = response.data.models;
         setModels(fetchedModels);
 
-        // Use the captured query parameter from component initialization
         const modelFromQuery = initialModelFromQuery.current;
 
-        // Find the model from query parameter or use the first model (or currently selected)
         let modelToSelect: Model | undefined;
         if (modelFromQuery) {
-          // Query parameter takes precedence
           const foundModel = fetchedModels.find((m: Model) => m.id === modelFromQuery);
           modelToSelect = foundModel || fetchedModels[0];
         } else if (selectedModelId) {
-          // Keep current selection if no query param
           modelToSelect = fetchedModels.find((m: Model) => m.id === selectedModelId) || fetchedModels[0];
         } else {
-          // Default to first model
           modelToSelect = fetchedModels[0];
         }
 
@@ -90,13 +82,11 @@ export function ModelSelector({
             overviewHtml: modelToSelect.overview_html
           });
 
-          // Clean up the URL after reading the model parameter
           if (modelFromQuery) {
             const newUrl = window.location.pathname;
             window.history.replaceState({}, '', newUrl);
           }
 
-          // Mark as initialized
           hasInitialized.current = true;
         }
       } catch (error) {
@@ -130,12 +120,9 @@ export function ModelSelector({
               onSelect={() => {
                 setOpen(false);
                 startTransition(() => {
-                  // If messages exist and we're selecting a different model, redirect to new chat
                   if (messagesLength > 0 && model.id !== selectedModelId && threadId) {
-                    // Navigate to agent chat with the selected model ID as a query parameter
                     window.location.href = `/agent/chat?model=${encodeURIComponent(model.id)}`;
                   } else {
-                    // Otherwise, just update the model selection
                     setSelectedModelId(model.id);
                     setSelectedModelOptions({
                       modelId: model.id,

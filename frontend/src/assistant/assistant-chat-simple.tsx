@@ -16,7 +16,6 @@ import type { UIBlock } from '@/chat/components/block';
 import type { ModelOptions } from '@/chat/components/chat';
 import { useWindowSize } from 'usehooks-ts';
 
-// Type for summarization context passed from AssistantModal
 interface SummarizeContext {
   context: Record<string, unknown>;
   modelName: string;
@@ -32,7 +31,6 @@ interface AssistantChatSimpleProps {
 export function AssistantChatSimple({ onClose, summarizeContext, onSummarizeContextConsumed }: AssistantChatSimpleProps) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  // Initialize thread ID from sessionStorage to persist across page navigations
   const [currentThreadId, setCurrentThreadId] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       return sessionStorage.getItem(THREAD_STORAGE_KEY) || '';
@@ -66,7 +64,6 @@ export function AssistantChatSimple({ onClose, summarizeContext, onSummarizeCont
 
   const [messagesContainerRef, messagesEndRef] = useScrollToBottom<HTMLDivElement>();
 
-  // Update threadIdRef and persist to sessionStorage whenever currentThreadId changes
   useEffect(() => {
     threadIdRef.current = currentThreadId;
     if (currentThreadId) {
@@ -100,7 +97,6 @@ export function AssistantChatSimple({ onClose, summarizeContext, onSummarizeCont
     try {
       const response = await apiClient.post('/agent/api/threads/', { thread_id: threadId });
       if (response.status === 200 && response.data.messages) {
-        // Transform backend messages to frontend Message format
         return response.data.messages.map((msg: { role: string; content: string; metadata?: Record<string, unknown> }, index: number) => ({
           id: `restored-${index}-${Date.now()}`,
           role: msg.role,
@@ -111,7 +107,6 @@ export function AssistantChatSimple({ onClose, summarizeContext, onSummarizeCont
       return [];
     } catch (error) {
       console.error('Error fetching thread messages:', error);
-      // If thread not found, clear the stored thread ID
       sessionStorage.removeItem(THREAD_STORAGE_KEY);
       threadIdRef.current = '';
       setCurrentThreadId('');
@@ -133,20 +128,17 @@ export function AssistantChatSimple({ onClose, summarizeContext, onSummarizeCont
     modelId: selectedModelOptions.modelId,
     initialMessages: [],
     onFinish: () => {
-      // Could mutate history here if needed
     },
     ensureThreadExists
   });
 
   const startNewConversation = useCallback(() => {
-    // Clear thread from storage and state
     sessionStorage.removeItem(THREAD_STORAGE_KEY);
     threadIdRef.current = '';
     setCurrentThreadId('');
     setMessages([]);
   }, [setMessages]);
 
-  // Authenticate user
   useEffect(() => {
     const authenticate = async () => {
       try {
@@ -164,7 +156,6 @@ export function AssistantChatSimple({ onClose, summarizeContext, onSummarizeCont
     authenticate();
   }, []);
 
-  // Fetch default model config (no model dropdown in Assistant mode)
   useEffect(() => {
     const fetchDefaultConfig = async () => {
       try {
@@ -183,13 +174,10 @@ export function AssistantChatSimple({ onClose, summarizeContext, onSummarizeCont
     fetchDefaultConfig();
   }, []);
 
-  // Load existing thread messages when component mounts with a stored thread ID
   useEffect(() => {
     const loadExistingThread = async () => {
-      // Skip loading if a summarization request is pending - let the summarize effect handle thread state
       if (summarizeContext) return;
 
-      // Only load if user is authenticated and we have a stored thread ID
       if (user && currentThreadId && messages.length === 0) {
         const restoredMessages = await fetchThreadMessages(currentThreadId);
         if (restoredMessages.length > 0) {
@@ -201,40 +189,29 @@ export function AssistantChatSimple({ onClose, summarizeContext, onSummarizeCont
     loadExistingThread();
   }, [user, currentThreadId, setMessages, summarizeContext]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Track summarization state: null = idle, object = pending submission
   const [pendingSummarization, setPendingSummarization] = useState<{
     prompt: string;
     context: SummarizeContext;
   } | null>(null);
 
-  // Track if we've already processed the current summarization context
   const summarizeProcessedRef = useRef(false);
 
-  // Phase 1: When summarize context arrives, prepare the prompt and clear the thread
   useEffect(() => {
-    // Skip if no context, not ready, or already processed
     if (!summarizeContext || !user || !selectedModelOptions.modelId || summarizeProcessedRef.current) return;
 
-    // Mark as processed immediately to prevent duplicate submissions
     summarizeProcessedRef.current = true;
 
-    // Start a fresh conversation for each summarization request
-    // This ensures each record gets its own dedicated thread
     sessionStorage.removeItem(THREAD_STORAGE_KEY);
     threadIdRef.current = '';
     setCurrentThreadId('');
     setMessages([]);
 
-    // Format the record context into a readable summary request
     const { context, modelName, recordName } = summarizeContext;
 
-    // Build a structured prompt with the record data
     const contextLines = Object.entries(context)
       .filter(([_, value]) => value !== null && value !== undefined && value !== '')
       .map(([key, value]) => {
-        // Format key from snake_case to readable format
         const formattedKey = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-        // Handle object values (like foreign keys)
         const formattedValue = typeof value === 'object' && value !== null
           ? ('name' in value ? value.name : JSON.stringify(value))
           : String(value);
@@ -244,26 +221,21 @@ export function AssistantChatSimple({ onClose, summarizeContext, onSummarizeCont
 
     const prompt = `Please provide a concise summary of this ${modelName || 'record'}${recordName ? ` "${recordName}"` : ''}:\n\n${contextLines}`;
 
-    // Store the pending summarization - will be submitted after messages are cleared
     setPendingSummarization({ prompt, context: summarizeContext });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [summarizeContext, user, selectedModelOptions.modelId]);
 
-  // Phase 2: Submit the summarization after messages have been cleared
   useEffect(() => {
-    // Only submit when we have a pending summarization and messages are cleared
     if (!pendingSummarization || messages.length > 0) return;
 
     const submitSummarization = async () => {
       const { prompt } = pendingSummarization;
 
-      // Use append to send the message programmatically
       await append({
         role: 'user',
         content: prompt,
       });
 
-      // Clear the pending state and context after submitting
       setPendingSummarization(null);
       onSummarizeContextConsumed?.();
     };
@@ -272,7 +244,6 @@ export function AssistantChatSimple({ onClose, summarizeContext, onSummarizeCont
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingSummarization, messages.length]);
 
-  // Reset the processed flag when context changes to a new value or is cleared
   useEffect(() => {
     if (!summarizeContext) {
       summarizeProcessedRef.current = false;
@@ -328,23 +299,19 @@ export function AssistantChatSimple({ onClose, summarizeContext, onSummarizeCont
           )}
 
           {messages.map((message, index) => {
-            // Skip if this is a grouped user_image (not the first one in a sequence)
             if (message.role === 'user_image' && index > 0 && messages[index - 1]?.role === 'user_image') {
               return null;
             }
 
-            // Check if this is the start of a user_image group
             if (message.role === 'user_image') {
               const imageGroup: Message[] = [message];
               let nextIndex = index + 1;
 
-              // Collect consecutive user_image messages
               while (nextIndex < messages.length && messages[nextIndex]?.role === 'user_image') {
                 imageGroup.push(messages[nextIndex]);
                 nextIndex++;
               }
 
-              // If there's more than one image, create enhanced message with metadata
               if (imageGroup.length > 1) {
                 const totalPages = imageGroup.length;
                 const enhancedMessage = {
@@ -369,7 +336,6 @@ export function AssistantChatSimple({ onClose, summarizeContext, onSummarizeCont
               }
             }
 
-            // Regular message rendering
             return (
               <PreviewMessage
                 key={message.id}

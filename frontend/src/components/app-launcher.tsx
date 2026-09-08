@@ -27,7 +27,6 @@ export function AppLauncher({
   onAppChange?: (appName: string) => void
   initialApp?: string
 }) {
-  // Initialize with the provided initial app or fallback to first item
   const getInitialItem = () => {
     if (initialApp) {
       const found = items.find(item => item.name === initialApp)
@@ -38,7 +37,6 @@ export function AppLauncher({
   
   const [activeItem, setActiveItem] = React.useState(getInitialItem())
 
-  // Update active item when initialApp changes
   React.useEffect(() => {
     if (initialApp) {
       const found = items.find(item => item.name === initialApp)
@@ -48,7 +46,6 @@ export function AppLauncher({
     }
   }, [initialApp, items])
 
-  // Notify parent component when active item is set initially
   React.useEffect(() => {
     if (activeItem && onAppChange) {
       onAppChange(activeItem.name)
@@ -86,7 +83,6 @@ export function AppLauncher({
                 key={item.name}
                 onClick={() => {
                   setActiveItem(item)
-                  // Notify parent component of app change
                   if (onAppChange) {
                     onAppChange(item.name)
                   }

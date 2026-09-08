@@ -3,6 +3,7 @@ from app import settings
 
 class BaseSettings:
     SETTINGS_KEY: str = ''
+
     def __init__(self):
         super().__init__()
         if self.SETTINGS_KEY:

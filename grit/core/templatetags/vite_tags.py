@@ -35,9 +35,9 @@ def is_vite_dev_server_running():
     except (ValueError, IOError) as e:
         logger.error("Error checking Vite dev server status: %s", e)
         return False
+
+
 @register.simple_tag
-
-
 def vite_assets():
     vite_dev_mode = (
         os.environ.get('DJANGO_ENV') != 'PROD' and

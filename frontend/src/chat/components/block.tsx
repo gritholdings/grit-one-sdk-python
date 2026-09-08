@@ -12,34 +12,24 @@ import {
   useState,
 } from 'react';
 import { toast } from 'sonner';
-// import useSWR, { useSWRConfig } from 'swr';
 import {
   useCopyToClipboard,
   useDebounceCallback,
   useWindowSize,
 } from 'usehooks-ts';
 
-// import { Document, Suggestion, Vote } from '@/db/schema';
-// import { fetcher } from '@/lib/utils';
 
-// Placeholder type for Document (not used in current implementation)
 interface Document {
   title?: string;
   content?: string;
   createdAt?: Date;
 }
 
-// import { DiffView } from './diffview';
-// import { DocumentSkeleton } from './document-skeleton';
-// import { Editor } from './editor';
 import { CopyIcon, CrossIcon, DeltaIcon, RedoIcon, UndoIcon } from './icons';
 import { PreviewMessage } from './message';
 import { MultimodalInput } from './multimodal-input';
-// import { Toolbar } from './toolbar';
 import { useScrollToBottom } from './use-scroll-to-bottom';
-// import { VersionFooter } from './version-footer';
 import { Button } from '@/components/ui/button';
-// import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 export interface UIBlock {
   title: string;
   documentId: string;
@@ -69,7 +59,6 @@ export function Block({
   setBlock,
   messages,
   setMessages,
-  // votes,
   suggestedMessages,
   ensureThreadExists,
   disableAttachmentUiButton = false,
@@ -86,7 +75,6 @@ export function Block({
   setBlock: Dispatch<SetStateAction<UIBlock>>;
   messages: Array<Message>;
   setMessages: Dispatch<SetStateAction<Array<Message>>>;
-  // votes: Array<Vote> | undefined;
   append: (
     message: Message | CreateMessage,
     chatRequestOptions?: ChatRequestOptions
@@ -104,158 +92,36 @@ export function Block({
   const [messagesContainerRef, messagesEndRef] =
     useScrollToBottom<HTMLDivElement>();
 
-  // const {
-  //   data: documents,
-  //   isLoading: isDocumentsFetching,
-  //   mutate: mutateDocuments,
-  // } = useSWR<Array<Document>>(
-  //   block && block.status !== 'streaming'
-  //     ? `/api/document?id=${block.documentId}`
-  //     : null,
-  //   fetcher
-  // );
 
-  // const { data: suggestions } = useSWR<Array<Suggestion>>(
-  //   documents && block && block.status !== 'streaming'
-  //     ? `/api/suggestions?documentId=${block.documentId}`
-  //     : null,
-  //   fetcher,
-  //   {
-  //     dedupingInterval: 5000,
-  //   }
-  // );
 
   const [mode, setMode] = useState<'edit' | 'diff'>('edit');
   const [document, setDocument] = useState<Document | null>(null);
   const [currentVersionIndex, setCurrentVersionIndex] = useState(-1);
 
-  // useEffect(() => {
-  //   if (documents && documents.length > 0) {
-  //     const mostRecentDocument = documents.at(-1);
 
-  //     if (mostRecentDocument) {
-  //       setDocument(mostRecentDocument);
-  //       setCurrentVersionIndex(documents.length - 1);
-  //       setBlock((currentBlock) => ({
-  //         ...currentBlock,
-  //         content: mostRecentDocument.content ?? '',
-  //       }));
-  //     }
-  //   }
-  // }, [documents, setBlock]);
 
-  // useEffect(() => {
-  //   mutateDocuments();
-  // }, [block.status, mutateDocuments]);
 
-  // const { mutate } = useSWRConfig();
   const [isContentDirty, setIsContentDirty] = useState(false);
 
-  // const handleContentChange = useCallback(
-  //   (updatedContent: string) => {
-  //     if (!block) return;
 
-  //     mutate<Array<Document>>(
-  //       `/api/document?id=${block.documentId}`,
-  //       async (currentDocuments) => {
-  //         if (!currentDocuments) return undefined;
 
-  //         const currentDocument = currentDocuments.at(-1);
 
-  //         if (!currentDocument || !currentDocument.content) {
-  //           setIsContentDirty(false);
-  //           return currentDocuments;
-  //         }
 
-  //         if (currentDocument.content !== updatedContent) {
-  //           await fetch(`/api/document?id=${block.documentId}`, {
-  //             method: 'POST',
-  //             body: JSON.stringify({
-  //               title: block.title,
-  //               content: updatedContent,
-  //             }),
-  //           });
 
-  //           setIsContentDirty(false);
 
-  //           const newDocument = {
-  //             ...currentDocument,
-  //             content: updatedContent,
-  //             createdAt: new Date(),
-  //           };
 
-  //           return [...currentDocuments, newDocument];
-  //         } else {
-  //           return currentDocuments;
-  //         }
-  //       },
-  //       { revalidate: false }
-  //     );
-  //   },
-  //   [block, mutate]
-  // );
 
-  // const debouncedHandleContentChange = useDebounceCallback(
-  //   handleContentChange,
-  //   2000
-  // );
 
-  // const saveContent = useCallback(
-  //   (updatedContent: string, debounce: boolean) => {
-  //     if (document && updatedContent !== document.content) {
-  //       setIsContentDirty(true);
 
-  //       if (debounce) {
-  //         debouncedHandleContentChange(updatedContent);
-  //       } else {
-  //         handleContentChange(updatedContent);
-  //       }
-  //     }
-  //   },
-  //   [document, debouncedHandleContentChange, handleContentChange]
-  // );
 
-  // function getDocumentContentById(index: number) {
-  //   if (!documents) return '';
-  //   if (!documents[index]) return '';
-  //   return documents[index].content ?? '';
-  // }
 
-  // const handleVersionChange = (type: 'next' | 'prev' | 'toggle' | 'latest') => {
-  //   if (!documents) return;
 
-  //   if (type === 'latest') {
-  //     setCurrentVersionIndex(documents.length - 1);
-  //     setMode('edit');
-  //   }
 
-  //   if (type === 'toggle') {
-  //     setMode((mode) => (mode === 'edit' ? 'diff' : 'edit'));
-  //   }
 
-  //   if (type === 'prev') {
-  //     if (currentVersionIndex > 0) {
-  //       setCurrentVersionIndex((index) => index - 1);
-  //     }
-  //   } else if (type === 'next') {
-  //     if (currentVersionIndex < documents.length - 1) {
-  //       setCurrentVersionIndex((index) => index + 1);
-  //     }
-  //   }
-  // };
 
   const [isToolbarVisible, setIsToolbarVisible] = useState(false);
 
-  /*
-   * NOTE: if there are no documents, or if
-   * the documents are being fetched, then
-   * we mark it as the current version.
-   */
 
-  // const isCurrentVersion =
-  //   documents && documents.length > 0
-  //     ? currentVersionIndex === documents.length - 1
-  //     : true;
 
   const { width: windowWidth, height: windowHeight } = useWindowSize();
   const isMobile = windowWidth ? windowWidth < 768 : false;

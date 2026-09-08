@@ -12,6 +12,7 @@ class GithubClientError(Exception):
 class GithubClient:
     def __init__(self, token: str | None = None):
         self.token = token or load_credential("GITHUB_TOKEN")
+
     def fetch_github_contents(self, owner: str, repo: str, path: str, branch: str = 'main'):
         files = []
         url = f"https://api.github.com/repos/{owner}/{repo}/contents/{path}?ref={branch}"

@@ -15,5 +15,6 @@ class BaseModel(models.Model):
     )
     objects = models.Manager()
     scoped = ScopedManager()
+
     class Meta:
         abstract = True

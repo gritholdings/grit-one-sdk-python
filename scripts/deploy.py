@@ -1,7 +1,9 @@
 import json
 import os
 import subprocess
+from pathlib import Path
 from grit.core.core_settings import core_settings
+from grit.docs.settings import docs_settings
 DOCKER_CONTEXT = os.environ.get("DOCKER_CONTEXT", "desktop-linux")
 IMAGE_TAG = "latest"
 IMAGE_NAME = core_settings.IMAGE_NAME
@@ -46,12 +48,29 @@ def get_git_commit():
         return "unknown"
 
 
+def _assert_docs_prebuilt():
+    target = Path(docs_settings.BUILD_TARGET_DIR)
+    pages = sorted(target.rglob("*.html")) if target.is_dir() else []
+    if not pages:
+        raise RuntimeError(
+            f"DOCS_SETTINGS['RENDER_ON_BUILD'] is False, so this project expects a "
+            f"prebuilt documentation site, but {target}/ holds no rendered pages.\n"
+            f"  Deploying now ships a /docs/ that answers 404 with a generic error "
+            f"page, on every URL, with no error in the logs.\n"
+            f"  Fix: from the repo that owns the .mdx sources, run "
+            f"`python manage.py build_public`, then "
+            f"`python internal.py sync_repos <client>` to copy the rendered site here."
+        )
+    print(f"Using prebuilt documentation from {target}/ ({len(pages)} pages).")
+
+
 def build_image(provider):
     print(f"Detected provider: {provider}")
     container_name = IMAGE_NAME
     npm_install_command = "cd frontend && npm install"
     npm_build_command = "cd frontend && npm run build"
     collectstatic_command = "python manage.py collectstatic --clear --noinput"
+    build_public_command = "python manage.py build_public"
     stop_command = f"docker --context {DOCKER_CONTEXT} stop {container_name} || true"
     rm_command = f"docker --context {DOCKER_CONTEXT} rm {container_name} || true"
     git_commit = get_git_commit()
@@ -68,6 +87,11 @@ def build_image(provider):
         print("Frontend build completed successfully.")
         print("Collecting static files...")
         subprocess.run(collectstatic_command, shell=True, check=True, timeout=30)
+        if docs_settings.RENDER_ON_BUILD:
+            print("Building public documentation...")
+            subprocess.run(build_public_command, shell=True, check=True, timeout=120)
+        else:
+            _assert_docs_prebuilt()
         print(f"Building Docker image (commit {git_commit})...")
         subprocess.run(stop_command, shell=True, check=False, timeout=30)
         subprocess.run(rm_command, shell=True, check=False, timeout=30)

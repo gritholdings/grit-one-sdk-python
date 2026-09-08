@@ -1,19 +1,14 @@
 
-// import { Message } from 'ai';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
 import type { Dispatch, SetStateAction } from 'react';
 
-// import { Vote } from '@/db/schema';
 
 import type { UIBlock } from './block';
-// import { DocumentToolCall, DocumentToolResult } from './document';
 import { SparklesIcon } from './icons';
 import { Markdown } from './markdown';
-// import { MessageActions } from './message-actions';
 import { PreviewAttachment } from './preview-attachment';
 import { FilePreviewDialog } from './file-preview-dialog';
-// import { Weather } from './weather';
 
 import type { Attachment, ChatRequestOptions, CreateMessage, Message } from '../types';
 
@@ -22,14 +17,12 @@ export const PreviewMessage = ({
   message,
   block,
   setBlock,
-  // vote,
   isLoading,
 }: {
   chatId: string;
   message: Message;
   block: UIBlock;
   setBlock: Dispatch<SetStateAction<UIBlock>>;
-  // vote: Vote | undefined;
   isLoading: boolean;
 }) => {
   return (
@@ -57,7 +50,6 @@ export const PreviewMessage = ({
                   pageCount={message.metadata?.pageCount}
                 />
               ) : message.content.startsWith('data:image') ? (
-                /* Backward compatibility for old format */
                 <div className="ml-auto inline-block border border-dashed border-slate-300 
           text-left rounded-md px-12 py-4">
                   File

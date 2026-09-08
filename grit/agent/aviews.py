@@ -8,6 +8,8 @@ from rest_framework import status
 from .store import MemoryStoreService
 from .models import Agent
 from .utils import save_uploaded_file
+
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 async def threads_runs(request: HttpRequest):
@@ -56,6 +58,7 @@ async def threads_runs(request: HttpRequest):
                 status=status.HTTP_404_NOT_FOUND
             )
         chat_agent = await agent_class.create(config=agent_config, request=request)
+
         async def token_generator():
             try:
                 async for token in chat_agent.process_chat(
@@ -78,6 +81,8 @@ async def threads_runs(request: HttpRequest):
             {'error': str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
+
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 async def upload_files(request: HttpRequest) -> Response:
@@ -122,6 +127,7 @@ async def upload_files(request: HttpRequest) -> Response:
                 status=status.HTTP_404_NOT_FOUND
             )
         chat_agent = await sync_to_async(agent_class)(config=agent_config, request=request)
+
         async def token_generator():
             try:
                 async for token in chat_agent.process_chat(

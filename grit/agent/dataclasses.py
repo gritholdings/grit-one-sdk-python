@@ -1,9 +1,9 @@
 import importlib
 from dataclasses import dataclass, field
 from typing import List, Optional, Type
+
+
 @dataclass
-
-
 class AgentConfig:
     id: str
     label: str
@@ -20,6 +20,7 @@ class AgentConfig:
     record_usage_for_payment: bool = True
     suggested_messages: Optional[List[str]] = field(default_factory=list)
     reasoning_effort: Optional[str] = None
+
     def __post_init__(self):
         if self.model_provider == 'bedrock' and not self.model_name:
             raise ValueError(
@@ -28,16 +29,18 @@ class AgentConfig:
                 "'us.anthropic.claude-opus-4-7'). The Bedrock ID "
                 "format varies by region and version, so it cannot be auto-derived."
             )
+
+
 @dataclass
-
-
 class AgentConfigs:
     agent_configs: List[AgentConfig] = field(default_factory=list)
+
     def get_agent_config(self, agent_config_id: str) -> Optional[AgentConfig]:
         for agent_config_item in self.agent_configs:
             if agent_config_item.id == agent_config_id:
                 return agent_config_item
         return None
+
     def get_agent_class(self, model_id: str):
         agent_config = self.get_agent_config(model_id)
         if not agent_config or not agent_config.agent_class:
@@ -47,11 +50,13 @@ class AgentConfigs:
             module = importlib.import_module(module_path)
             return getattr(module, class_name)
         return agent_config.agent_class
+
     def get_agent(self, label: str, *args, **kwargs):
         agent_class = self.get_agent_class(label)
         if agent_class is None:
             return None
         return agent_class(*args, **kwargs)
+
     def list_models(self, tags: Optional[List[str]] = None) -> List[dict]:
         if not tags:
             filtered_models = self.agent_configs

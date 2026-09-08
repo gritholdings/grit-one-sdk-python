@@ -1,16 +1,3 @@
-/**
- * Activity timeline for a record's tasks — the specialized alternative to the
- * generic related table, placed with <DetailTaskTimeline inline="task" />.
- *
- * Tasks are grouped into "Upcoming & Overdue" plus month-by-month history (see
- * lib/task-timeline.ts for the rules). Rows can be completed in place, expanded for
- * their description, and edited or deleted.
- *
- * Writes go straight to the task's own record URLs, which the server templates into
- * the inline payload as `url_templates`. They must be the app-prefixed ones: the
- * legacy /r/<model>/... paths are redirects, and a browser turns a redirected POST
- * into a GET.
- */
 import { useState } from "react"
 import {
   ChevronDown,
@@ -40,19 +27,13 @@ import {
 import type { FieldChoices, TimelineTask } from "@/lib/task-timeline"
 
 export interface TaskTimelineProps {
-  /** Card heading, defaults to the inline's plural verbose name. */
   title: string
   tasks: TimelineTask[]
-  /** Per-field choice groups, used to tell an open task from a closed one. */
   choices?: FieldChoices
-  /** `{id}`-templated record URLs for a task row. */
   urlTemplates?: { view?: string; update?: string; delete?: string }
   canDelete?: boolean
-  /** True while the *parent* record is being edited; writes are held back. */
   disabled?: boolean
-  /** Opens RecordDetail's create dialog, pre-filled with the generic FK. */
   onCreate?: () => void
-  /** Merge a saved change back into the parent's inline state. */
   onTaskChange: (taskId: string, changes: Partial<TimelineTask>) => void
   onTaskDelete: (taskId: string) => void
 }
@@ -86,8 +67,6 @@ export default function TaskTimeline({
   const [pending, setPending] = useState<Set<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
 
-  // Recomputed each render so a task that was just completed moves out of
-  // "Upcoming & Overdue" and into its month section without a page reload.
   const now = new Date()
   const sections = buildTimelineSections(tasks, now, choices)
 
@@ -124,8 +103,6 @@ export default function TaskTimeline({
     const updateUrl = buildUrl(urlTemplates?.update, task.id)
     const status = statusKeyFor(closed, choices)
 
-    // No status vocabulary means no way to express "done" — leave the record alone
-    // rather than guessing at a value the backend would reject.
     if (!updateUrl || !status) {
       setError('This task cannot be completed from here.')
       return

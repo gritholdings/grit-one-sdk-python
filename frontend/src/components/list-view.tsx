@@ -119,10 +119,8 @@ function createColumns(columnsConfig: ColumnConfig[]): ColumnDef<Record<string, 
         column.cell = ({ row }) => {
           const value = row.getValue(config.fieldName || config.id || "")
           
-          // Process href template
           let href = config.href || "#"
           if (typeof href === "string") {
-            // Replace template variables like {id} with actual values
             href = href.replace(/\{(\w+)\}/g, (match, key) => {
               return String(row.original[key] || match)
             })
@@ -130,10 +128,8 @@ function createColumns(columnsConfig: ColumnConfig[]): ColumnDef<Record<string, 
             href = href(row.original)
           }
           
-          // Process linkText template
           let linkText = config.linkText || String(value)
           if (typeof linkText === "string") {
-            // Replace template variables like {name} with actual values
             linkText = linkText.replace(/\{(\w+)\}/g, (match, key) => {
               return String(row.original[key] || match)
             })
@@ -154,7 +150,6 @@ function createColumns(columnsConfig: ColumnConfig[]): ColumnDef<Record<string, 
         column.cell = ({ row }) => {
           const value = row.getValue(config.fieldName || config.id || "")
 
-          // Format datetime values
           if (value && typeof value === 'string' && value.match(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/)) {
             const date = new Date(value)
             const formatted = new Intl.DateTimeFormat('en-US', {
@@ -231,7 +226,6 @@ export default function ListView({
   activeView = "",
   autoOpenCreate = false,
 }: ListViewProps) {
-  // Ensure actions is always an array
   const validActions = actions || []
   const columnDefs = useMemo(() => createColumns(columns), [columns])
   const [selectedIds, setSelectedIds] = useState<string[]>([])

@@ -13,6 +13,7 @@ class CustomUserManager(BaseUserManager):
         user.set_password(password)
         user.save(using=self._db)
         return user
+
     def create_superuser(self, email, password=None, **extra_fields):
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)
@@ -36,11 +37,14 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     objects = CustomUserManager()
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
+
     class Meta:
         verbose_name = 'User'
         verbose_name_plural = 'Users'
+
     def __str__(self):
         return self.email
+
     def save(self, *args, **kwargs):
         if self.metadata is None:
             self.metadata = {}
@@ -53,6 +57,7 @@ class Profile(models.Model):
     metadata = models.JSONField(default=dict, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
     def __str__(self):
         return self.name
 
@@ -76,12 +81,15 @@ class UserSession(models.Model):
     signed_out_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
     class Meta:
         ordering = ['-last_active_at']
         verbose_name = 'User Session'
         verbose_name_plural = 'User Sessions'
+
     def __str__(self):
         return f"{self.user.email} — {self.session_key[:8]}"
+
     def sign_out(self):
         from django.contrib.sessions.backends.db import SessionStore
         SessionStore(session_key=self.session_key).delete()

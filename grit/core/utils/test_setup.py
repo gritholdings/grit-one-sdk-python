@@ -47,9 +47,13 @@ def create_test_user(email=None, password='testpass123', **kwargs):
 
 def setup_stripe_customer(user, units_remaining=1000):
     from grit.payments.models import StripeCustomer
+    from grit.payments.services import post_credit, post_usage
     stripe_customer = StripeCustomer.objects.get(user=user)
-    stripe_customer.units_remaining = units_remaining
-    stripe_customer.save()
+    delta = units_remaining - stripe_customer.credit_balance()
+    if delta > 0:
+        post_credit(user.id, delta, f'test_setup:{user.id}:{units_remaining}')
+    elif delta < 0:
+        post_usage(user.id, -delta, 'test setup')
     return stripe_customer
 
 

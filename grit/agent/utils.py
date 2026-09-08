@@ -81,6 +81,7 @@ def get_computed_system_prompt(prompt_template: str, metadata_fields: dict) -> s
             key.lower(): value
             for key, value in metadata_fields.items()
         }
+
         def _substitute(match: re.Match) -> str:
             name = match.group(1).lower()
             if name not in fields_by_lower_key:

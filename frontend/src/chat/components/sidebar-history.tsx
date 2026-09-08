@@ -102,7 +102,6 @@ export function SidebarHistory({
   const [threads, setThreads] = useState<Thread[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  // fetch history whenever user changes
   useEffect(() => {
     async function fetchHistory() {
       if (!user) {
@@ -146,7 +145,6 @@ export function SidebarHistory({
     toast.promise(deletePromise, {
       loading: 'Deleting thread...',
       success: () => {
-        // refresh the entire browser
         window.location.reload();
         return 'Thread deleted successfully';
       },

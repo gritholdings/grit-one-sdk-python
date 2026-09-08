@@ -15,10 +15,13 @@ class PublicBaseView(View):
 class OnboardingBaseView(LoginRequiredMixin, View):
     template_name = "home/onboarding.html"
     onboarding_steps = []
+
     def get_context(self, request):
         return {}
+
     def get_success_url(self) -> str:
         return "index"
+
     def get(self, request, step):
         step = self._validate_step(step)
         if step is None:
@@ -30,6 +33,7 @@ class OnboardingBaseView(LoginRequiredMixin, View):
             **self.get_context(request),
         }
         return render(request, self.template_name, context)
+
     def post(self, request, step):
         step = self._validate_step(step)
         if step is None:
@@ -58,6 +62,7 @@ class OnboardingBaseView(LoginRequiredMixin, View):
         elif "save" in request.POST:
             return redirect(self.get_success_url())
         return redirect("onboarding", step=step)
+
     def _validate_step(self, step):
         try:
             step = int(step)

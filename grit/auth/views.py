@@ -34,9 +34,9 @@ logger = logging.getLogger(__name__)
 def custom_logout_view(request):
     logout(request)
     return redirect('index')
+
+
 @api_view(['POST'])
-
-
 def is_authenticated(request):
     user = request.user
     if user.is_authenticated:
@@ -102,6 +102,7 @@ class CustomPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
     form_class = CustomPasswordChangeForm
     template_name = 'account/password_change.html'
     success_url = reverse_lazy('password_change_done')
+
     def form_valid(self, form):
         messages.success(self.request, 'Your password was successfully updated!')
         return super().form_valid(form)
@@ -112,6 +113,7 @@ class CustomPasswordResetView(auth_views.PasswordResetView):
     form_class = CustomPasswordResetForm
     html_email_template_name = 'customauth/password_reset_email.html'
     extra_email_context = {'base_url': get_base_url()}
+
     def form_valid(self, form):
         messages.success(self.request, 'Password reset email sent successfully!')
         return super().form_valid(form)
@@ -120,6 +122,7 @@ class CustomPasswordResetView(auth_views.PasswordResetView):
 class CustomPasswordResetConfirmView(auth_views.PasswordResetConfirmView):
     template_name = 'customauth/password_reset_confirm.html'
     form_class = CustomSetPasswordForm
+
     def form_valid(self, form):
         messages.success(self.request, 'Your password has been set successfully!')
         return super().form_valid(form)
@@ -168,9 +171,9 @@ def verify_email(request, uidb64, token):
     else:
         messages.error(request, 'The verification link is invalid or has expired. Please request a new verification email.')
         return render(request, 'customauth/email_verification_invalid.html')
+
+
 @login_required
-
-
 def send_verification_email_view(request):
     user = request.user
     context = {}
@@ -256,9 +259,9 @@ def _parse_device_info(user_agent):
         'device_type': device_type,
         'label': f"{browser} on {os_name}",
     }
+
+
 @login_required
-
-
 def device_list(request):
     current_session_key = request.session.session_key
     sessions = UserSession.objects.filter(user=request.user).order_by('-last_active_at')
@@ -288,9 +291,9 @@ def device_list(request):
         'session_data': session_data,
         'mfa_enabled': mfa_enabled,
     })
+
+
 @login_required
-
-
 def sign_out_session(request, session_id):
     if request.method != 'POST':
         return redirect('device_list')
@@ -309,9 +312,9 @@ def sign_out_session(request, session_id):
     session.sign_out()
     messages.success(request, 'Session signed out successfully.')
     return redirect('device_list')
+
+
 @login_required
-
-
 def sign_out_all_other_sessions(request):
     if request.method != 'POST':
         return redirect('device_list')
@@ -329,9 +332,9 @@ def sign_out_all_other_sessions(request):
     else:
         messages.info(request, 'No other active sessions to sign out.')
     return redirect('device_list')
+
+
 @login_required
-
-
 def mfa_setup_view(request):
     if request.user.mfa_devices.filter(is_active=True).exists():
         messages.info(request, 'MFA is already enabled.')
@@ -367,9 +370,9 @@ def mfa_setup_view(request):
         return render(request, 'customauth/mfa_backup_codes.html', {'codes': plaintext_codes})
     messages.error(request, 'Invalid code. Please try again.')
     return redirect('mfa_setup')
+
+
 @login_required
-
-
 def mfa_disable_view(request):
     if request.method != 'POST':
         form = MFADisableForm()
@@ -384,9 +387,9 @@ def mfa_disable_view(request):
         return redirect('device_list')
     messages.error(request, 'Incorrect password.')
     return render(request, 'customauth/mfa_disable.html', {'form': form})
+
+
 @login_required
-
-
 def mfa_backup_codes_view(request):
     if request.method != 'POST':
         form = MFADisableForm()

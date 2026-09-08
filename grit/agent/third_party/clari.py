@@ -8,9 +8,9 @@ import requests
 from requests.models import PreparedRequest
 from django.conf import settings
 logger = logging.getLogger(__name__)
+
+
 @dataclass
-
-
 class ClariConfig:
     api_key: str
     api_password: str
@@ -60,6 +60,7 @@ class ClariAPIClient:
         }
         self.calls_url = f"{self.config.base_url}/calls"
         self.details_url = f"{self.config.base_url}/call-details"
+
     def fetch_calls_page(self, skip: int = 0, filters: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         params = {
             "filterStatus": "POST_PROCESSING_DONE",
@@ -100,6 +101,7 @@ class ClariAPIClient:
             error_msg = f"Failed to fetch calls page: {str(e)}"
             logger.error(error_msg)
             raise ClariAPIError(error_msg) from e
+
     def fetch_call_details(self, call_id: str) -> Optional[Dict[str, Any]]:
         params = {
             "id": call_id,
@@ -127,6 +129,7 @@ class ClariAPIClient:
             error_msg = f"Failed to fetch call details for {call_id}: {str(e)}"
             logger.error(error_msg)
             raise ClariAPIError(error_msg) from e
+
     def iter_calls_filtered(self, filters: Optional[Dict[str, Any]] = None, max_calls: Optional[int] = None) -> Iterator[Dict[str, Any]]:
         if max_calls is None:
             max_calls = self.config.max_calls_per_sync
@@ -156,6 +159,7 @@ class ClariAPIClient:
                 logger.error(f"Error fetching page {page}: {e}")
                 break
         logger.info(f"Completed call iteration. Total calls processed: {seen}")
+
     def _is_user_allowed(self, call: Dict[str, Any], allowed_emails: List[str]) -> bool:
         if not allowed_emails:
             return True
@@ -167,6 +171,7 @@ class ClariAPIClient:
                 return True
         logger.debug(f"No allowed users found in call: {call.get('id')}")
         return False
+
     def fetch_calls_with_details(self, filters: Optional[Dict[str, Any]] = None, max_calls: Optional[int] = None) -> List[Dict[str, Any]]:
         enriched_calls = []
         logger.info("Starting comprehensive call data fetch")
@@ -184,6 +189,7 @@ class ClariAPIClient:
                 continue
         logger.info(f"Successfully fetched {len(enriched_calls)} calls with details")
         return enriched_calls
+
     def _enrich_call_data(self, call: Dict[str, Any], details: Dict[str, Any]) -> Dict[str, Any]:
         call_id = call.get("id")
         call_time = call.get("time")
@@ -226,6 +232,7 @@ class ClariAPIClient:
             "api_version": "clari_v1"
         }
         return enriched_data
+
     def _build_participant_mapping(self, details: Dict[str, Any]) -> Dict[str, Any]:
         participants = {}
         for user in details.get("users", []):
@@ -255,6 +262,7 @@ class ClariAPIClient:
                     "is_internal": False
                 }
         return participants
+
     def _enhance_transcript(self, transcript: List[Dict[str, Any]], participants: Dict[str, Any]) -> List[Dict[str, Any]]:
         enhanced_transcript = []
         for segment in transcript:
@@ -270,6 +278,7 @@ class ClariAPIClient:
                 enhanced_segment["is_internal_speaker"] = False
             enhanced_transcript.append(enhanced_segment)
         return enhanced_transcript
+
     def get_call_analytics(self, call_data: Dict[str, Any]) -> Dict[str, Any]:
         metrics = call_data.get("metrics", {})
         transcript = call_data.get("transcript", [])

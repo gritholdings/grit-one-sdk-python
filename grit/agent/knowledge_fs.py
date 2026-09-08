@@ -133,10 +133,12 @@ def build_knowledge_base_tools(directories: List[str]) -> list:
     except ImportError:
         logger.warning("openai-agents not installed; knowledge base tools unavailable")
         return []
+
     @function_tool
     def list_knowledge_files() -> str:
         paths = sorted(rel for _, rel in _iter_knowledge_paths(directories))
         return "\n".join(paths) if paths else "(knowledge base is empty)"
+
     @function_tool
     def read_knowledge_file(path: str) -> str:
         for base, rel in _iter_knowledge_paths(directories):
@@ -144,6 +146,7 @@ def build_knowledge_base_tools(directories: List[str]) -> list:
                 text = (base / rel).read_text(errors='replace')
                 return text[:_MAX_READ_CHARS]
         return f"File not found: {path}"
+
     @function_tool
     def search_knowledge(query: str) -> str:
         needle = query.lower()

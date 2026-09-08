@@ -1,4 +1,3 @@
-// Chat application configuration
 
 export const ChatConfig = {
   APP_NAME: 'AI Chat',

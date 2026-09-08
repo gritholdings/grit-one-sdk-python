@@ -1,4 +1,3 @@
-// import type { Attachment } from 'ai';
 
 import { LoaderIcon } from './icons';
 
@@ -22,7 +21,6 @@ export const PreviewAttachment = ({
       <div className="w-20 aspect-video bg-muted rounded-md relative flex flex-col items-center justify-center">
         {contentType ? (
           contentType.startsWith('image') ? (
-            // NOTE: it is recommended to use next/image for images
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={url}

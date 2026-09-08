@@ -60,9 +60,9 @@ def _find_first_accessible_tab(user, tabs, app_metadata_settings, app_name=None)
         if url and _check_url_access(user, url):
             return url
     return None
+
+
 @login_required
-
-
 def app_view(request):
     app_metadata_settings = getattr(settings, 'APP_METADATA_SETTINGS', {})
     apps = app_metadata_settings.get('APPS', {})
@@ -72,9 +72,9 @@ def app_view(request):
         if first_accessible_url:
             return redirect(first_accessible_url)
     return redirect("profile")
+
+
 @login_required
-
-
 def app_specific_view(request, app_name):
     app_metadata_settings = getattr(settings, 'APP_METADATA_SETTINGS', {})
     apps = app_metadata_settings.get('APPS', {})

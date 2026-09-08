@@ -7,7 +7,6 @@ import type { Dispatch, SetStateAction, ChangeEvent } from 'react';
 import { toast } from 'sonner';
 import { useLocalStorage, useWindowSize } from 'usehooks-ts';
 
-// import { sanitizeUIMessages } from '@/lib/utils';
 
 import { ArrowUpIcon, PaperclipIcon, StopIcon } from './icons';
 import { PreviewAttachment } from './preview-attachment';
@@ -92,12 +91,10 @@ export function MultimodalInput({
   useEffect(() => {
     if (textareaRef.current) {
       const domValue = textareaRef.current.value;
-      // Prefer DOM value over localStorage to handle hydration
       const finalValue = domValue || localStorageInput || '';
       setInput(finalValue);
       adjustHeight();
     }
-    // Only run once after hydration
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -114,14 +111,10 @@ export function MultimodalInput({
   const [uploadQueue, setUploadQueue] = useState<Array<string>>([]);
 
   const submitForm = useCallback(() => {
-    // window.history.replaceState({}, '', `/chat/${chatId}`);
     handleSubmit(undefined, {
       experimental_attachments: attachments,
     });
 
-    // Keep <PreviewAttachment> showing at all times for now in the
-    // same thread because backend doesn't return the attachment details yet.
-    // setAttachments([]);
     setLocalStorageInput('');
 
     if (textareaRef.current) {
@@ -185,7 +178,6 @@ export function MultimodalInput({
     async (event: ChangeEvent<HTMLInputElement>) => {
       const files = Array.from(event.target.files || []);
 
-      // Filter out files exceeding the size limit
       const validFiles = files.filter((file) => {
         const fileInMB = file.size / (1024 * 1024);
         if (fileInMB > ChatConfig.MAX_UPLOAD_SIZE_MB) {
@@ -197,9 +189,7 @@ export function MultimodalInput({
         return true;
       });
 
-      // if a file is invalid, cancel the upload
       if (validFiles.length !== files.length) {
-        // Reset the file input
         setUploadQueue([]);
         return;
       }
@@ -218,7 +208,6 @@ export function MultimodalInput({
           ...successfullyUploadedAttachments,
         ]);
         
-        // Refresh messages to show the uploaded images
         const currentThreadId = await ensureThreadExists();
         await fetchThreadMessages(currentThreadId);
       } catch (error) {
@@ -251,7 +240,6 @@ export function MultimodalInput({
                   variant="ghost"
                   onClick={async (event) => {
                     event.preventDefault();
-                    // window.history.replaceState({}, '', `/chat/${chatId}`);
                     append({
                       role: 'user',
                       content: suggestedMessage[1],
@@ -329,7 +317,6 @@ export function MultimodalInput({
           onClick={(event) => {
             event.preventDefault();
             stop();
-            // setMessages((messages) => sanitizeUIMessages(messages));
             setMessages(messages);
           }}
         >

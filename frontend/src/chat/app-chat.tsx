@@ -18,7 +18,6 @@ export default function AppChat({ threadId: initialThreadId, disableAttachmentUi
   const [initialMessages, setInitialMessages] = useState<Message[] | null>(null);
   const skipNextReloadRef = useRef(false);
 
-  // Handle browser back/forward navigation
   useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname;
@@ -34,7 +33,6 @@ export default function AppChat({ threadId: initialThreadId, disableAttachmentUi
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Authenticate user
   useEffect(() => {
     const authenticate = async () => {
       try {
@@ -52,7 +50,6 @@ export default function AppChat({ threadId: initialThreadId, disableAttachmentUi
     authenticate();
   }, []);
 
-  // Load messages when thread ID changes
   useEffect(() => {
     async function loadMessages() {
       if (!currentThreadId) {
@@ -60,8 +57,6 @@ export default function AppChat({ threadId: initialThreadId, disableAttachmentUi
         return;
       }
 
-      // Check if we should skip this reload (for new thread creation during message send)
-      // This prevents wiping out optimistically added messages when creating a new thread
       if (skipNextReloadRef.current) {
         skipNextReloadRef.current = false; // Reset for next navigation
         return;
@@ -85,17 +80,13 @@ export default function AppChat({ threadId: initialThreadId, disableAttachmentUi
     }
   }, [currentThreadId, user]);
 
-  // Navigate to a new thread (called from Chat component or sidebar)
   const navigateToThread = (threadId: string, skipReload = false) => {
     const newPath = `/agent/chat/c/${threadId}`;
     window.history.pushState({}, '', newPath);
 
     if (skipReload) {
-      // For new thread creation during message send, don't reload messages
-      // The messages are already in the Chat component's local state
       skipNextReloadRef.current = true;
     } else {
-      // For user navigation, trigger reload
       setInitialMessages(null);
     }
 

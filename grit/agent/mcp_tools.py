@@ -1,10 +1,11 @@
 from .mcp_server import mcp_registry, ModelQueryToolset
 from .models import Agent
+
+
 @mcp_registry.register(Agent)
-
-
 class AgentQueryTool(ModelQueryToolset):
     model = Agent
+
     def get_queryset(self):
         from django.db.models import Q
         user = self.request.user

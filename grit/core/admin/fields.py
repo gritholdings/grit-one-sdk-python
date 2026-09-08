@@ -8,6 +8,7 @@ class ListField(forms.Field):
         if isinstance(value, list):
             return value
         return [item.strip() for item in value.split(',') if item.strip()]
+
     def validate(self, value):
         super().validate(value)
         if not isinstance(value, list):

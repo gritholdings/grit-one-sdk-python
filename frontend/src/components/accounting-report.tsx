@@ -2,19 +2,19 @@ import AppLayout from "@/components/app-layout"
 
 interface ReportSectionRow {
   account: string
-  amount: string
+  amount: number
 }
 
 interface ReportSection {
   name: string
   rows: ReportSectionRow[]
-  total: string
+  total: number
 }
 
 interface TrialBalanceRow {
   account: string
-  debit: string
-  credit: string
+  debit: number
+  credit: number
 }
 
 interface ReportPayload {
@@ -29,7 +29,7 @@ interface ReportPayload {
 
 interface SummaryItem {
   label: string
-  amount: string
+  amount: number
 }
 
 interface AccountingReportProps {
@@ -42,6 +42,13 @@ interface AccountingReportProps {
 
 function capitalize(value: string) {
   return value ? value.charAt(0).toUpperCase() + value.slice(1) : value
+}
+
+function formatCents(cents: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(cents / 100)
 }
 
 export default function AccountingReport({
@@ -85,7 +92,7 @@ export default function AccountingReport({
                           <tr key={index} className="border-b border-gray-100">
                             <td className="py-1.5">{row.account}</td>
                             <td className="py-1.5 text-right tabular-nums">
-                              {row.amount}
+                              {formatCents(row.amount)}
                             </td>
                           </tr>
                         ))
@@ -93,7 +100,7 @@ export default function AccountingReport({
                       <tr className="border-t border-gray-300 font-medium">
                         <td className="py-1.5">Total {section.name}</td>
                         <td className="py-1.5 text-right tabular-nums">
-                          {section.total}
+                          {formatCents(section.total)}
                         </td>
                       </tr>
                     </tbody>
@@ -121,10 +128,10 @@ export default function AccountingReport({
                       <tr key={index} className="border-b border-gray-100">
                         <td className="py-1.5">{row.account}</td>
                         <td className="py-1.5 text-right tabular-nums">
-                          {row.debit}
+                          {formatCents(row.debit)}
                         </td>
                         <td className="py-1.5 text-right tabular-nums">
-                          {row.credit}
+                          {formatCents(row.credit)}
                         </td>
                       </tr>
                     ))
@@ -138,7 +145,7 @@ export default function AccountingReport({
                   <tr key={item.label}>
                     <td className="py-1.5 font-medium">{item.label}</td>
                     <td className="py-1.5 text-right font-medium tabular-nums">
-                      {item.amount}
+                      {formatCents(item.amount)}
                     </td>
                   </tr>
                 ))}

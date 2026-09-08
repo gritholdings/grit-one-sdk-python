@@ -12,6 +12,7 @@ class WorkflowEngine:
         self.workflow_id = workflow_id
         self.config = config
         self._node_class_cache: Dict[str, Type[Union[BaseTrigger, BaseAction]]] = {}
+
     def run(self) -> WorkflowExecutionResult:
         wf = WorkflowContext()
         nodes: Dict[str, NodeContext] = {}
@@ -49,6 +50,7 @@ class WorkflowEngine:
                 nodes={k: v.to_dict() for k, v in nodes.items()},
                 error=str(e)
             )
+
     def _get_execution_order(self) -> List[str]:
         nodes = self.config["nodes"]
         edges = self.config.get("edges", {})
@@ -76,6 +78,7 @@ class WorkflowEngine:
                 "cannot determine execution order"
             )
         return execution_order
+
     def _resolve_node_type(
         self, type_path: str
     ) -> Type[Union[BaseTrigger, BaseAction]]:

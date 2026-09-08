@@ -103,10 +103,12 @@ def render_tags_view(tags: dict) -> str:
 
 class DictWidget(forms.Widget):
     template_name = 'core/dict_widget.html'
+
     def __init__(self, attrs=None, add_button_label="Add", remove_button_label="Remove"):
         super().__init__(attrs)
         self.add_button_label = add_button_label
         self.remove_button_label = remove_button_label
+
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
         if not value:
@@ -127,12 +129,14 @@ class DictWidget(forms.Widget):
         context['widget']['remove_button_label'] = self.remove_button_label
         context['widget']['attrs'].update(attrs or {})
         return context
+
     def format_value(self, value):
         if value is None:
             return ''
         if isinstance(value, dict):
             return json.dumps(value)
         return value
+
     def value_from_datadict(self, data, files, name):
         raw_value = data.get(name, '')
         try:
@@ -146,10 +150,12 @@ class DictWidget(forms.Widget):
 
 class ListWidget(forms.Widget):
     template_name = 'core/list_widget.html'
+
     def __init__(self, attrs=None, add_button_label="Add", remove_button_label="Remove"):
         super().__init__(attrs)
         self.add_button_label = add_button_label
         self.remove_button_label = remove_button_label
+
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
         if not value:
@@ -162,12 +168,14 @@ class ListWidget(forms.Widget):
         context['widget']['remove_button_label'] = self.remove_button_label
         context['widget']['attrs'].update(attrs or {})
         return context
+
     def format_value(self, value):
         if not value:
             return ''
         if isinstance(value, list):
             return ','.join(value)
         return str(value)
+
     def value_from_datadict(self, data, files, name):
         raw_values = data.getlist(name)
         if not raw_values:
@@ -177,10 +185,12 @@ class ListWidget(forms.Widget):
 
 class ListListWidget(forms.Widget):
     template_name = 'core/list_list_widget.html'
+
     def __init__(self, attrs=None, add_button_label="Add", remove_button_label="Remove"):
         super().__init__(attrs)
         self.add_button_label = add_button_label
         self.remove_button_label = remove_button_label
+
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
         tuple_list = self._to_tuple_list(value)
@@ -190,6 +200,7 @@ class ListListWidget(forms.Widget):
         context['widget']['remove_button_label'] = self.remove_button_label
         context['widget']['attrs'].update(attrs or {})
         return context
+
     def format_value(self, value):
         if not value:
             return ''
@@ -202,6 +213,7 @@ class ListListWidget(forms.Widget):
                     lines.append(str(item))
             return "\n".join(lines)
         return str(value)
+
     def value_from_datadict(self, data, files, name):
         raw_values = data.getlist(name)
         result = []
@@ -214,6 +226,7 @@ class ListListWidget(forms.Widget):
             result.append([display, value])
             i += 2
         return result
+
     def _to_list_of_lists(self, value):
         if not value:
             return []
@@ -242,6 +255,7 @@ class ListListWidget(forms.Widget):
                     normalized.append([str(item), ''])
             return normalized
         return []
+
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
         list_of_lists = self._to_list_of_lists(value)

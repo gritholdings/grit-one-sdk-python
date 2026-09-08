@@ -6,6 +6,7 @@ class AgentsConfig(AppConfig):
     name = 'grit.agent'
     label = 'core_agent'
     verbose_name = 'Agents'
+
     def ready(self):
         try:
             from app.agent import metadata

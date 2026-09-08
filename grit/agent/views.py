@@ -16,10 +16,10 @@ from .store import MemoryStoreService
 from .mcp_server import mcp_registry
 from .settings import agent_settings
 from .utils import base64_image_to_bytes, pages_base64_to_pdf
+
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
-
-
 def create_thread(request: HttpRequest) -> Response:
     try:
         thread_id = str(uuid.uuid4())
@@ -32,10 +32,10 @@ def create_thread(request: HttpRequest) -> Response:
             {'error': f'Failed to create thread: {str(e)}'},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
+
+
 @api_view(['POST', 'DELETE'])
 @permission_classes([IsAuthenticated])
-
-
 def thread_detail(request: HttpRequest) -> Response:
     thread_id = request.data.get('thread_id')
     user_id = str(request.user.id)
@@ -132,10 +132,10 @@ def _pdf_download_name(filename):
     if not safe.lower().endswith('.pdf'):
         safe = f'{safe}.pdf'
     return safe
+
+
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
-
-
 def file_preview(request: HttpRequest):
     thread_id = request.GET.get('thread_id')
     raw_index = request.GET.get('file_index')
@@ -180,6 +180,8 @@ def file_preview(request: HttpRequest):
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
     return HttpResponse(image_bytes, content_type='image/png')
+
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 async def threads_runs(request: HttpRequest):
@@ -235,6 +237,7 @@ async def threads_runs(request: HttpRequest):
                 status=status.HTTP_404_NOT_FOUND
             )
         chat_agent = agent_class(config=agent_config, request=request)
+
         async def token_generator():
             try:
                 async for token in chat_agent.process_chat(
@@ -253,9 +256,9 @@ async def threads_runs(request: HttpRequest):
             {'error': str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
+
+
 @api_view(['POST'])
-
-
 def models_list(request: HttpRequest) -> Response:
     user = request.user
     agent_config_tag = user.metadata.get('agent_config_tag', '') if user.is_authenticated else ''
@@ -264,9 +267,9 @@ def models_list(request: HttpRequest) -> Response:
     return Response({
         'models': agent_list
     }, status=status.HTTP_200_OK)
+
+
 @api_view(['GET'])
-
-
 def default_config(request: HttpRequest) -> Response:
     try:
         config_path = Path(__file__).parent / 'constants' / 'default_system_prompt.json'
@@ -293,9 +296,9 @@ def default_config(request: HttpRequest) -> Response:
             {'error': 'Invalid configuration file format'},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
+
+
 @api_view(['POST'])
-
-
 def threads_list(request: HttpRequest) -> Response:
     user_id = str(request.user.id)
     memory_store_service = MemoryStoreService()
@@ -330,26 +333,26 @@ def threads_list(request: HttpRequest) -> Response:
         {'memories': memories},
         status=status.HTTP_200_OK
     )
+
+
 @login_required
-
-
 def chat_view(request, thread_id=None):
     return render(request, 'agent/chat.html', {
         'thread_id': thread_id or '',
         'disable_attachment_ui_button': agent_settings.DISABLE_ATTACHMENT_UI_BUTTON,
     })
+
+
 @staff_member_required
-
-
 def knowledge_base_webhook(request):
     kb_client = KnowledgeBaseClient()
     response = kb_client.sync_data_sources_to_knowledge_files()
     http_status = 200 if response.get("status") == "success" else 502
     return JsonResponse(response, status=http_status)
+
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
-
-
 def mcp_query(request: HttpRequest) -> Response:
     from django.http import Http404
     from grit.core.utils.permissions import check_group_permission, check_profile_permission

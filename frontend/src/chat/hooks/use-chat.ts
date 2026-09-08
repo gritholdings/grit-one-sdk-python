@@ -27,7 +27,6 @@ export function useChat({
       setIsLoading(true);
       let currentThreadId = await ensureThreadExists();
 
-      // Add user message
       setMessages(prevMessages => [...prevMessages, {
         ...message,
         id: Date.now().toString(),
@@ -49,7 +48,6 @@ export function useChat({
           attachments: message.attachments
         })
       });
-      // Format assistant message
       const newAssistantMessageId = Date.now().toString();
       const assistantMessage: Message = {
         id: newAssistantMessageId,
@@ -57,10 +55,8 @@ export function useChat({
         content: ''
       };
 
-      // Set an initial empty assistant response
       setMessages(prevMessages => [...prevMessages, assistantMessage]);
 
-      // Read the streaming response using a ReadableStream reader
       const reader = response.body?.getReader();
       const decoder = new TextDecoder("utf-8");
 
@@ -71,9 +67,7 @@ export function useChat({
         const { value, done: readerDone } = result || {};
         done = readerDone ?? true;
         if (value) {
-          // Decode the current chunk
           const chunkValue = decoder.decode(value, { stream: true });
-          // Append it to the existing text
           setMessages(prevMessages =>
             prevMessages.map(msg =>
               msg.id === newAssistantMessageId
@@ -113,7 +107,6 @@ export function useChat({
   );
 
   const stop = useCallback(() => {
-    // Implement cancel logic here if needed
     setIsLoading(false);
   }, []);
 

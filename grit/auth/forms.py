@@ -27,6 +27,7 @@ class SignUpForm(UserCreationForm):
         widget=forms.PasswordInput(attrs={'class': 'form-control w-full mt-1 px-3 py-2 border rounded-lg'}),
         label="Confirm Password"
     )
+
     class Meta:
         model = CustomUser
         fields = ('email', 'password1', 'password2')
@@ -47,10 +48,12 @@ class CustomUserChangeForm(UserChangeForm):
 class EmailAuthenticationForm(forms.Form):
     email = forms.EmailField(label='Email')
     password = forms.CharField(label='Password', strip=False, widget=forms.PasswordInput)
+
     def __init__(self, request=None, *args, **kwargs):
         super(EmailAuthenticationForm, self).__init__(*args, **kwargs)
         self.request = request
         self.user_cache = None
+
     def clean(self):
         email = self.cleaned_data.get('email')
         password = self.cleaned_data.get('password')
@@ -61,9 +64,11 @@ class EmailAuthenticationForm(forms.Form):
             else:
                 self.confirm_login_allowed(self.user_cache)
         return self.cleaned_data
+
     def confirm_login_allowed(self, user):
         if not user.is_active:
             raise forms.ValidationError("This account is inactive.")
+
     def get_user(self):
         return self.user_cache
 
@@ -108,6 +113,7 @@ class MFAVerifyForm(forms.Form):
             'inputmode': 'numeric',
         })
     )
+
     def clean_code(self):
         code = self.cleaned_data.get('code', '')
         code = re.sub(r'\s+', '', code).lower()

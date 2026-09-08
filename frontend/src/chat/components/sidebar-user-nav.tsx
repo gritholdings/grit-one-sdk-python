@@ -1,9 +1,6 @@
 import { ChevronUp } from 'lucide-react';
-// import Image from 'next/image';
 import { type User } from '../types';
 import { baseUrl } from '../lib/api-client';
-// import { signOut } from 'next-auth/react';
-// import { useTheme } from 'next-themes';
 
 import {
   DropdownMenu,
@@ -19,7 +16,6 @@ import {
 } from '@/components/ui/sidebar';
 
 export function SidebarUserNav({ user }: { user: User }) {
-  // const { setTheme, theme } = useTheme();
 
   return (
     <SidebarMenu className="bg-neutral-50">

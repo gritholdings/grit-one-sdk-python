@@ -27,8 +27,8 @@ def _resolve_provider(provider: Optional[str]) -> str:
 
 
 def _assert_provider_supports_tools(config) -> None:
-    if _resolve_provider(getattr(config, 'model_provider', None)) == 'bedrock'
-            and getattr(config, 'enable_web_search', False):
+    if (_resolve_provider(getattr(config, 'model_provider', None)) == 'bedrock'
+            and getattr(config, 'enable_web_search', False)):
         raise ValueError(
             "Web search is not supported on model_provider='bedrock': the "
             "server-side 'web_search_20250305' tool only exists on the direct "
@@ -45,9 +45,9 @@ def _build_bedrock_async_anthropic() -> 'anthropic.AsyncAnthropicBedrock':
         aws_access_key=load_credential("AWS_ACCESS_KEY_ID"),
         aws_secret_key=load_credential("AWS_SECRET_ACCESS_KEY"),
     )
+
+
 @contextmanager
-
-
 def _bedrock_env_for_sdk_client(provider: str):
     if provider != 'bedrock':
         yield
@@ -86,6 +86,7 @@ class SimpleClaudeChat:
                 "'us.anthropic.claude-opus-4-7'). The Bedrock ID "
                 "format varies by region and version, so it cannot be auto-derived."
             )
+
     async def send(self, message: str, system_prompt: Optional[str] = None) -> AsyncGenerator[str, None]:
         options = ClaudeAgentOptions(model=self.model_name)
         if system_prompt:
@@ -123,6 +124,7 @@ class BaseClaudeAgent:
         self.current_agent = None
         self.agent_instance = None
         self.handoff_context = handoff_context
+
     async def initialize(self):
         if self._initialized:
             return
@@ -131,21 +133,27 @@ class BaseClaudeAgent:
             raise ValueError("Config cannot be None")
         self.memory_store_service = MemoryStoreService()
         self._initialized = True
+
     @classmethod
     async def create(cls, config: Optional[AgentConfig] = None, **kwargs) -> 'BaseClaudeAgent':
         instance = cls(config=config, **kwargs)
         await instance.initialize()
         return instance
+
     def get_agent_config(self):
         return None
+
     def create_new_thread(self, session_key: str) -> str:
         thread_id = str(uuid.uuid4())
         return thread_id
+
     def get_agent_instructions_context(self) -> dict:
         return {}
+
     def get_agent_instructions(self) -> str:
         context = self.get_agent_instructions_context()
         return Agent.objects.get_formatted_prompt_template(self.config.id, context)
+
     def _build_claude_options(self) -> ClaudeAgentOptions:
         instructions = self.get_agent_instructions()
         options = ClaudeAgentOptions(
@@ -173,6 +181,7 @@ class BaseClaudeAgent:
                     len(self.config.knowledge_bases or []),
                 )
         return options
+
     def build_messages(self, user_id: str, thread_id: str, new_message: str) -> list:
         if user_id is None or thread_id is None or new_message is None:
             raise ValueError("user_id, thread_id and new_message cannot be None")
@@ -259,6 +268,7 @@ class BaseClaudeAgent:
             "content": new_message
         })
         return messages_list
+
     def _format_conversation_for_prompt(self, messages: list) -> str:
         if not messages:
             return ""
@@ -279,6 +289,7 @@ class BaseClaudeAgent:
             formatted_parts.append("</conversation_history>\n")
         formatted_parts.append(current_message.get('content', ''))
         return '\n'.join(formatted_parts)
+
     def _has_images_in_messages(self, messages: list) -> bool:
         for msg in messages:
             content = msg.get('content')
@@ -287,6 +298,7 @@ class BaseClaudeAgent:
                     if isinstance(block, dict) and block.get('type') == 'image':
                         return True
         return False
+
     async def _create_multimodal_message_generator(self, messages: list):
         for msg in messages:
             role = msg.get('role', 'user')
@@ -297,14 +309,17 @@ class BaseClaudeAgent:
                 "message": {"role": role, "content": content},
                 "parent_tool_use_id": None,
             }
+
     def on_agent_start(self):
         pass
+
     def on_agent_end(self, user_id: str, thread_id: str, new_message: str, final_output: str):
         namespace_for_memory = ("memories", user_id)
         self.memory_store_service.upsert_memory(
             namespace_for_memory, thread_id, 'conversation_history',
             {"role": "assistant", "content": final_output})
         self.memory_store_service.close()
+
     async def process_chat(
         self,
         user,
@@ -319,7 +334,7 @@ class BaseClaudeAgent:
         is_stripecustomer = await sync_to_async(hasattr)(user, 'stripecustomer')
         record_usage = None
         if getattr(self.config, 'record_usage_for_payment', False) and is_stripecustomer:
-            units_remaining = await sync_to_async(lambda: user.stripecustomer.units_remaining)()
+            units_remaining = await sync_to_async(lambda: user.stripecustomer.credit_balance())()
             if units_remaining <= 0:
                 yield "You have run out of units. Please purchase more units to continue using the service."
                 return
@@ -440,6 +455,7 @@ class BaseClaudeUserModeAgent(BaseClaudeAgent):
         super().__init__(config, handoff_context, **kwargs)
         self.request = kwargs.get('request', None)
         _assert_provider_supports_tools(self.config)
+
     def _get_mcp_tools(self) -> list:
         from .mcp_server import mcp_registry
         tools = []
@@ -490,6 +506,7 @@ The params argument is optional and varies by operation:
             }
         })
         return tools
+
     async def _execute_mcp_query(self, model_name: str, operation: str, params: Optional[dict] = None) -> str:
         import json
         from .mcp_server import mcp_registry
@@ -532,6 +549,7 @@ The params argument is optional and varies by operation:
         except Exception as e:
             logger.error(f"MCP query error: {str(e)}")
             return json.dumps({"error": f"Error executing {operation} on {model_name}: {str(e)}"})
+
     async def process_chat(
         self,
         user,
@@ -550,7 +568,7 @@ The params argument is optional and varies by operation:
         is_stripecustomer = await sync_to_async(hasattr)(user, 'stripecustomer')
         record_usage = None
         if getattr(self.config, 'record_usage_for_payment', False) and is_stripecustomer:
-            units_remaining = await sync_to_async(lambda: user.stripecustomer.units_remaining)()
+            units_remaining = await sync_to_async(lambda: user.stripecustomer.credit_balance())()
             if units_remaining <= 0:
                 yield "You have run out of units. Please purchase more units to continue using the service."
                 return

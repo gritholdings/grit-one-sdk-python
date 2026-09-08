@@ -74,7 +74,6 @@ export function ScreenFlow({ config, open, onClose }: ScreenFlowProps) {
       });
 
       if (!response.ok) {
-        // Handle non-200 responses
         let errorMessage = `Server error: ${response.status}`;
         try {
           const errorData = await response.json();
@@ -115,7 +114,6 @@ export function ScreenFlow({ config, open, onClose }: ScreenFlowProps) {
 
     const currentValue = values[currentStepConfig.field] || '';
     
-    // Basic validation
     if (currentStepConfig.required && !currentValue.trim()) {
       setErrors({ [currentStepConfig.field]: `${currentStepConfig.label} is required` });
       return;
@@ -126,13 +124,11 @@ export function ScreenFlow({ config, open, onClose }: ScreenFlowProps) {
 
     try {
       const formData = new FormData();
-      // Send all accumulated values including the current field
       Object.entries(values).forEach(([key, val]) => {
         if (val !== undefined && val !== '') {
           formData.append(key, val);
         }
       });
-      // Ensure current field is included (even if empty for optional fields)
       formData.append(currentStepConfig.field, currentValue);
 
       const response = await fetch(config.updateEndpoint.replace('{id}', entityId), {
@@ -154,7 +150,6 @@ export function ScreenFlow({ config, open, onClose }: ScreenFlowProps) {
           setCurrentStep(currentStep + 1);
         }
       } else {
-        // Handle field-specific errors
         if (data.errors) {
           setErrors(data.errors);
         } else {
@@ -176,7 +171,6 @@ export function ScreenFlow({ config, open, onClose }: ScreenFlowProps) {
   };
 
   const handleClose = () => {
-    // Reset state
     setCurrentStep(0);
     setEntityId(null);
     setValues({});
@@ -194,7 +188,6 @@ export function ScreenFlow({ config, open, onClose }: ScreenFlowProps) {
       value,
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         setValues({ ...values, [currentStepConfig.field]: e.target.value });
-        // Clear error when user starts typing
         if (error) {
           setErrors({ ...errors, [currentStepConfig.field]: '' });
         }
@@ -210,8 +203,6 @@ export function ScreenFlow({ config, open, onClose }: ScreenFlowProps) {
     return <Input {...fieldProps} type="text" />;
   };
 
-  // Start the flow automatically when mounted if no entityId (for new entities)
-  // Skip if editing an existing record
   useEffect(() => {
     if (open && !entityId && !config.existingRecord) {
       handleStart();

@@ -41,5 +41,6 @@ class Task(BaseModel):
     )
     is_high_priority = models.BooleanField(default=False)
     due_datetime = models.DateTimeField(blank=True, null=True)
+
     def __str__(self):
         return self.title

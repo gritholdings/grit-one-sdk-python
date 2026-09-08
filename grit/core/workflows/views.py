@@ -16,10 +16,10 @@ from grit.core.utils.permissions import (
 
 def get_workflows_config():
     return settings.APP_METADATA_SETTINGS.get('WORKFLOWS', {})
+
+
 @csrf_exempt
 @require_http_methods(["POST"])
-
-
 def run_workflow(request, workflow_id: str):
     workflows = get_workflows_config()
     if workflow_id not in workflows:
@@ -32,9 +32,9 @@ def run_workflow(request, workflow_id: str):
     result = engine.run()
     status_code = 200 if result["success"] else 500
     return JsonResponse(result, status=status_code)
+
+
 @require_http_methods(["GET"])
-
-
 def list_workflows(request):
     workflows = get_workflows_config()
     workflow_list = []
@@ -46,9 +46,9 @@ def list_workflows(request):
             "edge_count": len(config.get("edges", {}))
         })
     return JsonResponse({"workflows": workflow_list})
+
+
 @require_http_methods(["GET"])
-
-
 def get_workflow(request, workflow_id: str):
     workflows = get_workflows_config()
     if workflow_id not in workflows:
@@ -75,17 +75,17 @@ def _get_app_metadata_context(request):
     return json.dumps(
         convert_keys_to_camel_case(resolve_urls_in_app_metadata(filtered_settings))
     )
+
+
 @login_required
-
-
 def workflow_list_page(request):
     context = {
         'app_metadata_settings_json': _get_app_metadata_context(request)
     }
     return render(request, 'core/workflows/workflow_list.html', context)
+
+
 @login_required
-
-
 def workflow_detail_page(request, workflow_id: str):
     context = {
         'workflow_id': workflow_id,

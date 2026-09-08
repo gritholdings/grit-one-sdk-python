@@ -40,9 +40,6 @@ interface WorkflowConfig {
   edges: Record<string, WorkflowEdge>
 }
 
-// =============================================================================
-// Workflow Graph Component
-// =============================================================================
 
 interface WorkflowGraphProps {
   nodes: Record<string, WorkflowNode>
@@ -50,12 +47,10 @@ interface WorkflowGraphProps {
 }
 
 function WorkflowGraph({ nodes, edges }: WorkflowGraphProps) {
-  // Compute topological order of nodes for vertical layout
   const orderedNodes = useMemo(() => {
     const nodeIds = Object.keys(nodes)
     const edgeList = Object.values(edges)
 
-    // Build adjacency list and in-degree count
     const inDegree: Record<string, number> = {}
     const adjacency: Record<string, string[]> = {}
 
@@ -73,7 +68,6 @@ function WorkflowGraph({ nodes, edges }: WorkflowGraphProps) {
       }
     })
 
-    // Kahn's algorithm for topological sort
     const queue: string[] = nodeIds.filter(id => inDegree[id] === 0)
     const result: string[] = []
 
@@ -89,7 +83,6 @@ function WorkflowGraph({ nodes, edges }: WorkflowGraphProps) {
       })
     }
 
-    // Add any remaining nodes (in case of cycles or disconnected nodes)
     nodeIds.forEach(id => {
       if (!result.includes(id)) {
         result.push(id)
@@ -99,24 +92,20 @@ function WorkflowGraph({ nodes, edges }: WorkflowGraphProps) {
     return result
   }, [nodes, edges])
 
-  // Graph layout constants
   const nodeRadius = 28
   const verticalSpacing = 100
   const svgWidth = 300
   const svgHeight = orderedNodes.length * verticalSpacing + 80 // Extra space for lightning bolt
   const centerX = svgWidth / 2
 
-  // Check if node is a trigger
   function isTrigger(nodeType: string): boolean {
     return nodeType.includes('trigger')
   }
 
-  // Check if node is a code action
   function isCodeAction(nodeType: string): boolean {
     return nodeType.includes('code')
   }
 
-  // Calculate node positions
   const nodePositions = useMemo(() => {
     const positions: Record<string, { x: number; y: number }> = {}
     orderedNodes.forEach((nodeId, index) => {
@@ -128,15 +117,12 @@ function WorkflowGraph({ nodes, edges }: WorkflowGraphProps) {
     return positions
   }, [orderedNodes, centerX])
 
-  // Get short type name for display
   function getShortType(fullType: string): string {
     const parts = fullType.split('.')
     const typeName = parts[parts.length - 1]
-    // Return first letter capitalized
     return typeName.charAt(0).toUpperCase()
   }
 
-  // Determine node color based on type
   function getNodeColor(): string {
     return '#f5f5f4' // neutral light background for all nodes
   }
@@ -223,7 +209,6 @@ function WorkflowGraph({ nodes, edges }: WorkflowGraphProps) {
               />
               {/* Node content - Mouse cursor for triggers, code icon for code actions, number for others */}
               {isNodeTrigger ? (
-                /* Mouse cursor icon */
                 <g transform={`translate(${pos.x - 10}, ${pos.y - 12})`}>
                   <path
                     d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"
@@ -236,7 +221,6 @@ function WorkflowGraph({ nodes, edges }: WorkflowGraphProps) {
                   />
                 </g>
               ) : isCodeAction(node.type) ? (
-                /* Code icon for code action nodes - shows <> */
                 <g transform={`translate(${pos.x - 10}, ${pos.y - 10})`}>
                   <path
                     d="m18 16 4-4-4-4"
@@ -258,7 +242,6 @@ function WorkflowGraph({ nodes, edges }: WorkflowGraphProps) {
                   />
                 </g>
               ) : (
-                /* Node number for other nodes */
                 <text
                   x={pos.x}
                   y={pos.y}
@@ -379,7 +362,6 @@ export default function AppWorkflowDetail({ workflowId, appConfigurations }: App
     }
   }
 
-  // Extract node type short name for display
   function getNodeTypeShortName(fullType: string): string {
     const parts = fullType.split('.')
     return parts[parts.length - 1]

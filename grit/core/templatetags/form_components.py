@@ -1,9 +1,9 @@
 from django import template
 from django.utils.safestring import mark_safe
 register = template.Library()
+
+
 @register.simple_tag
-
-
 def input_field(name, label=None, value=None, required=False, input_type="text", **kwargs):
     label_text = label or name.replace('_', ' ').title()
     required_mark = ' *' if required else ''
@@ -23,9 +23,9 @@ def input_field(name, label=None, value=None, required=False, input_type="text",
         </div>
     """
     return mark_safe(html)
+
+
 @register.simple_tag
-
-
 def textarea_field(name, label=None, value=None, required=False, min_height="120px", **kwargs):
     label_text = label or name.replace('_', ' ').title()
     required_mark = ' *' if required else ''
@@ -47,9 +47,9 @@ def textarea_field(name, label=None, value=None, required=False, min_height="120
         </div>
     """
     return mark_safe(html)
+
+
 @register.simple_tag
-
-
 def select_field(name, options, value=None, label=None, required=False, placeholder="Select an option...", **kwargs):
     label_text = label or name.replace('_', ' ').title()
     required_mark = ' *' if required else ''
@@ -76,9 +76,9 @@ def select_field(name, options, value=None, label=None, required=False, placehol
         </div>
     """
     return mark_safe(html)
+
+
 @register.simple_tag
-
-
 def checkbox_field(name, label, value=None, **kwargs):
     is_checked = value in [True, 'true', 'True', '1', 'on']
     html = f"""

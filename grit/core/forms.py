@@ -4,9 +4,9 @@ from dataclasses import dataclass, field
 from typing import List, Dict, Callable, Optional, Union
 from django import forms
 from django.core.exceptions import ValidationError
+
+
 @dataclass
-
-
 class CSVColumnConfig:
     columns: List[str]
     validators: Dict[str, Callable[[str], bool]] = field(default_factory=dict)
@@ -30,6 +30,7 @@ class CSVUploadForm(forms.Form):
         }),
         help_text="Upload a CSV file"
     )
+
     def __init__(self, *args, column_config: Optional[Union[dict, CSVColumnConfig]] = None, **kwargs):
         super().__init__(*args, **kwargs)
         if column_config:
@@ -37,6 +38,7 @@ class CSVUploadForm(forms.Form):
             if config.columns:
                 columns_text = ', '.join(config.columns)
                 self.fields['csv_file'].help_text = f"Upload a CSV file with columns: {columns_text}"
+
     def clean_csv_file(self):
         csv_file = self.cleaned_data['csv_file']
         if not csv_file.name.endswith('.csv'):

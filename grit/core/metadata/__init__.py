@@ -11,6 +11,7 @@ class ModelMetadata:
     inlines = None
     ordering = None
     list_views = None
+
     def __init__(self):
         if self.inlines is None:
             self.inlines = []
@@ -20,18 +21,22 @@ class MetadataRegistry:
     def __init__(self):
         self._registry = {}
         self.ModelMetadata = ModelMetadata
+
     def register(self, model_class):
         def decorator(metadata_class):
             self._registry[model_class] = metadata_class
             return metadata_class
         return decorator
+
     def get(self, model_class):
         return self._registry.get(model_class)
+
     def _get_model_key(self, model_class):
         from grit.core.utils.case_conversion import camel_to_snake
         metadata_class = self._registry.get(model_class)
         override = getattr(metadata_class, 'model_key', None)
         return override or camel_to_snake(model_class.__name__)
+
     def _get_app_for_model(self, model_class):
         from app.settings import APP_METADATA_SETTINGS
         model_name_snake = self._get_model_key(model_class)
@@ -44,6 +49,7 @@ class MetadataRegistry:
         if app_label.startswith('core_'):
             return app_label[5:]
         return app_label
+
     def _get_all_apps_for_model(self, model_class):
         from app.settings import APP_METADATA_SETTINGS
         model_name_snake = self._get_model_key(model_class)
@@ -60,6 +66,7 @@ class MetadataRegistry:
             else:
                 matching_apps.append(app_label)
         return matching_apps
+
     def get_urlpatterns(self):
         from django.urls import path
         from .views import MetadataViewGenerator
@@ -221,6 +228,7 @@ class MetadataRegistry:
                 )
             )
         return patterns
+
     def get_registered_models(self):
         return dict(self._registry)
 metadata = MetadataRegistry()

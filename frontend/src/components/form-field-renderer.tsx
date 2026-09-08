@@ -37,11 +37,9 @@ export function FormFieldRenderer({
   errors,
   disabled = false
 }: FormFieldRendererProps) {
-  // Determine the actual value to display
   let displayValue = value
   let selectValue = value
   
-  // Handle foreign key objects
   if (value && typeof value === 'object') {
     if ('id' in value) {
       selectValue = String(value.id)
@@ -55,12 +53,10 @@ export function FormFieldRenderer({
     selectValue = ''
   }
 
-  // Determine the widget type
   const widgetType = field.widget || field.type || 'text'
   const hasError = errors && errors.length > 0
 
   const renderWidget = () => {
-    // Handle Select widget or select type
     if (widgetType === 'Select' || widgetType === 'select') {
       return (
         <Select
@@ -84,7 +80,6 @@ export function FormFieldRenderer({
       )
     }
 
-    // Handle Textarea widget
     if (widgetType === 'Textarea' || widgetType === 'textarea') {
       return (
         <Textarea
@@ -98,7 +93,6 @@ export function FormFieldRenderer({
       )
     }
 
-    // Handle checkbox type
     if (widgetType === 'checkbox') {
       return (
         <div className="flex items-center space-x-2">
@@ -118,7 +112,6 @@ export function FormFieldRenderer({
       )
     }
 
-    // Handle date input
     if (widgetType === 'date') {
       return (
         <Input
@@ -132,7 +125,6 @@ export function FormFieldRenderer({
       )
     }
 
-    // Handle datetime-local input
     if (widgetType === 'datetime-local') {
       return (
         <Input
@@ -146,7 +138,6 @@ export function FormFieldRenderer({
       )
     }
 
-    // Handle number input
     if (widgetType === 'number') {
       return (
         <Input
@@ -160,7 +151,6 @@ export function FormFieldRenderer({
       )
     }
 
-    // Handle email input
     if (widgetType === 'email') {
       return (
         <Input
@@ -174,7 +164,6 @@ export function FormFieldRenderer({
       )
     }
 
-    // Handle url input
     if (widgetType === 'url') {
       return (
         <Input
@@ -188,9 +177,6 @@ export function FormFieldRenderer({
       )
     }
 
-    // Handle file input. File inputs are uncontrolled (no `value`); we capture
-    // the selected File object so the parent can append it to a multipart
-    // FormData submission.
     if (widgetType === 'file' || widgetType === 'FileInput') {
       return (
         <Input
@@ -203,7 +189,6 @@ export function FormFieldRenderer({
       )
     }
 
-    // Default to text input
     return (
       <Input
         id={field.name}
@@ -216,7 +201,6 @@ export function FormFieldRenderer({
     )
   }
 
-  // Special case for checkbox - render differently
   if (widgetType === 'checkbox') {
     return (
       <div className="grid grid-cols-4 items-center gap-4">
@@ -234,7 +218,6 @@ export function FormFieldRenderer({
     )
   }
 
-  // Default grid layout for CreateRecordDialog
   return (
     <div className="grid grid-cols-4 items-center gap-4">
       <Label htmlFor={field.name} className="text-right">

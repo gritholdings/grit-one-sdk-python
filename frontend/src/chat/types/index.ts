@@ -1,4 +1,3 @@
-// Re-export all types from chat.ts
 export type {
   Attachment,
   Message,

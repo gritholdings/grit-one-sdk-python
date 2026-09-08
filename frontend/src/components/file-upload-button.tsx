@@ -10,7 +10,6 @@ interface FileUploadButtonProps {
   fileFieldName?: string
   onSuccess?: (data: any) => void
   onError?: (error: string) => void
-  // Support for component-based actions
   label?: string
   props?: {
     endpoint?: string
@@ -39,7 +38,6 @@ export default function FileUploadButton({
   label,
   props
 }: FileUploadButtonProps) {
-  // Use props from component-based action if provided
   const url = fetchUrl || props?.endpoint || ''
   const buttonText = label || buttonLabel || props?.buttonText || 'Upload File'
   const fieldName = fileFieldName || props?.fieldName || 'file'

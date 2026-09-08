@@ -25,11 +25,8 @@ export type AppConfiguration = {
 }
 
 export type BaseAppSidebarProps = React.ComponentProps<typeof Sidebar> & {
-  /** Unified app configurations with navigation items */
   appConfigurations?: AppConfiguration[]
-  /** Legacy: Items for the AppLauncher */
   appLauncherItems?: React.ComponentProps<typeof AppLauncher>["items"]
-  /** Legacy: Items for the main nav */
   navMainItems?: React.ComponentProps<typeof NavMain>["items"]
 }
 
@@ -40,7 +37,6 @@ export function BaseAppSidebar({
   navMainItems = [],
   ...props
 }: BaseAppSidebarProps) {
-  // Detect the initial app based on current URL
   const initialApp = React.useMemo(() => {
     if (typeof window !== 'undefined' && appConfigurations.length > 0) {
       return detectAppFromURL(window.location.pathname, appConfigurations)
@@ -48,13 +44,10 @@ export function BaseAppSidebar({
     return appConfigurations[0]?.name || ""
   }, [appConfigurations])
 
-  // Track the selected app name
   const [selectedAppName, setSelectedAppName] = React.useState<string>(initialApp)
 
-  // Use new configuration if provided, otherwise fall back to legacy props
   const useConfigurationDriven = appConfigurations.length > 0
 
-  // Extract app launcher items from configurations
   const launcherItems = useConfigurationDriven
     ? appConfigurations.map(config => ({
         name: config.name,
@@ -63,12 +56,10 @@ export function BaseAppSidebar({
       }))
     : appLauncherItems
 
-  // Get navigation items for the selected app
   const currentNavItems = useConfigurationDriven
     ? appConfigurations.find(config => config.name === selectedAppName)?.navItems || []
     : navMainItems
 
-  // Handle app selection change
   const handleAppChange = (appName: string) => {
     setSelectedAppName(appName)
   }

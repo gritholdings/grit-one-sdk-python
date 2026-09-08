@@ -46,6 +46,7 @@ class AgentManager(models.Manager):
             for agent in agent_queryset
         ]
         return agent_responses
+
     def get_user_agents(self, user, agent_config_tag: str = None):
         if not user or user.is_anonymous:
             if agent_config_tag:
@@ -74,15 +75,18 @@ class AgentManager(models.Manager):
             for agent in agent_queryset
         ]
         return agent_responses
+
     def get_agent(self, agent_id: str):
         agent = self.get(id=agent_id)
         return agent
+
     def get_agent_by_name(self, agent_name: str):
         try:
             agent = self.get(name=agent_name)
             return agent
         except self.model.DoesNotExist:
             return None
+
     def get_default_agent(self):
         from django.db.models import Q
         from grit.agent.constants import DEFAULT_MODEL_PREFERENCE, build_model
@@ -96,6 +100,7 @@ class AgentManager(models.Manager):
             if agent:
                 return agent
         return None
+
     def get_agent_class(self, agent_class_str: str, model_name: Optional[str] = None, model_provider: Optional[str] = None, enable_knowledge_base: bool = False):
         if not agent_class_str:
             is_claude = model_provider == 'bedrock' or (
@@ -113,18 +118,21 @@ class AgentManager(models.Manager):
             module = importlib.import_module(module_path)
             return getattr(module, class_name)
         return agent_class_str
+
     def get_agent_config(self, agent_id: str) -> AgentConfig:
         try:
             agent = self.get(id=agent_id)
             return agent.get_config()
         except self.model.DoesNotExist:
             return None
+
     def get_sub_agents(self, agent_id: str) -> models.QuerySet:
         try:
             parent_agent = self.get(id=agent_id)
             return parent_agent.sub_agents.all()
         except self.model.DoesNotExist:
             return self.none()
+
     def get_formatted_prompt_template(self, agent_id: str, context: dict) -> str:
         agent = self.get(id=agent_id)
         timezone_now = timezone.localtime(timezone.now())
@@ -153,6 +161,7 @@ class AgentManager(models.Manager):
 
 class KnowledgeBase(BaseModel):
     name = models.CharField(max_length=255)
+
     def __str__(self):
         return self.name
 
@@ -161,6 +170,7 @@ class DataSource(BaseModel):
     name = models.CharField(max_length=255)
     data_source_config = models.JSONField(blank=True, null=True)
     knowledge_base = models.ForeignKey(KnowledgeBase, on_delete=models.CASCADE)
+
     def __str__(self):
         return self.name
 
@@ -178,6 +188,7 @@ class OwnedAgentManager(models.Manager):
             return self.get_queryset().for_owner(owner=user)
         except CustomUser.DoesNotExist:
             return self.none()
+
     def get_agent(self, agent_id) :
         return self.get_queryset().get(id=agent_id)
 
@@ -192,8 +203,10 @@ class Agent(BaseModel):
                                     blank=True, null=True)
     objects = AgentManager()
     owned = OwnedAgentManager.from_queryset(OwnedAgentQuerySet)()
+
     def _get_metadata_value(self, key, default=None):
         return self.metadata.get(key, default) if self.metadata else default
+
     def get_config(self) -> AgentConfig:
         from grit.agent.settings import agent_settings
         from grit.agent.constants import parse_model, build_model
@@ -218,6 +231,7 @@ class Agent(BaseModel):
             suggested_messages=self._get_metadata_value('suggested_messages', []),
             reasoning_effort=self._get_metadata_value('reasoning_effort'),
         )
+
     def __str__(self):
         return self.name
 
@@ -236,6 +250,7 @@ class DataAutomationInvocation(BaseModel):
     data_automation_project = models.ForeignKey(
         'DataAutomationProject', on_delete=models.CASCADE, related_name='data_automation_project'
     )
+
     def __str__(self):
         return f"{self.data_automation_project.name} - {self.id}"
 
@@ -254,6 +269,7 @@ class Blueprint(BaseModel):
     }
     """
     schema = models.JSONField(blank=True, null=True)
+
     def __str__(self):
         return self.name
 
@@ -275,6 +291,7 @@ class DataAutomationProject(BaseModel):
         account = models.ForeignKey('core_sales.Account', on_delete=models.CASCADE,
                                     blank=True, null=True)
     projects = DataAutomationProjectManager()
+
     def __str__(self):
         return self.name
 
@@ -294,11 +311,13 @@ class ConversationMemory(BaseModel):
         related_name='conversation_memories'
     )
     conversation_history = models.JSONField(default=list)
+
     class Meta:
         unique_together = ['user', 'thread_id']
         indexes = [
             models.Index(fields=['user', 'updated_at'], name='agent_convmem_user_updated_idx'),
         ]
+
     def __str__(self):
         return f"Memory: {self.user_id} - {self.thread_id}"
 
@@ -311,10 +330,12 @@ class KnowledgeBaseFile(BaseModel):
     )
     path = models.CharField(max_length=500)
     content = models.TextField()
+
     class Meta:
         unique_together = ['knowledge_base', 'path']
         indexes = [
             models.Index(fields=['knowledge_base', 'path'], name='agent_kbfile_kb_path_idx'),
         ]
+
     def __str__(self):
         return f"File: {self.knowledge_base_id} - {self.path}"

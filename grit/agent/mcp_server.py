@@ -9,12 +9,15 @@ class ModelQueryToolset:
     model: Model = None
     request: HttpRequest = None
     max_results: int = 100
+
     def __init__(self, request: HttpRequest):
         if self.model is None:
             raise ValueError(f"{self.__class__.__name__} must define a 'model' attribute")
         self.request = request
+
     def get_queryset(self) -> QuerySet:
         return self.model.objects.all()
+
     def list(self, filters: Optional[Dict[str, Any]] = None, limit: Optional[int] = None) -> Dict[str, Any]:
         queryset = self.get_queryset()
         if filters:
@@ -35,12 +38,14 @@ class ModelQueryToolset:
             'limit': limit,
             'results': serialized_results
         }
+
     def retrieve(self, pk: str) -> Dict[str, Any]:
         try:
             instance = self.get_queryset().get(pk=pk)
             return self._serialize_instance(instance)
         except self.model.DoesNotExist:
             raise Http404(f"{self.model.__name__} with id {pk} not found")
+
     def search(self, query: str, search_fields: Optional[List[str]] = None, limit: Optional[int] = None) -> Dict[str, Any]:
         from django.db.models import Q
         queryset = self.get_queryset()
@@ -67,6 +72,7 @@ class ModelQueryToolset:
             'limit': limit,
             'results': serialized_results
         }
+
     def _validate_filters(self, filters: Dict[str, Any]) -> Dict[str, Any]:
         validated = {}
         allowed_lookups = [
@@ -87,6 +93,7 @@ class ModelQueryToolset:
                 raise ValueError(f"Invalid lookup: {lookup}")
             validated[key] = value
         return validated
+
     def _get_searchable_fields(self) -> List[str]:
         from django.db.models import CharField, TextField
         searchable = []
@@ -94,6 +101,7 @@ class ModelQueryToolset:
             if isinstance(field, (CharField, TextField)):
                 searchable.append(field.name)
         return searchable
+
     def _serialize_instance(self, instance: Model) -> Dict[str, Any]:
         data = {
             'id': str(instance.pk),
@@ -127,21 +135,26 @@ class MCPRegistry:
         self._registry: Dict[Model, type] = {}
         self._auto_discovered: bool = False
         self.ModelQueryToolset = ModelQueryToolset
+
     def register(self, model_class: type):
         def decorator(toolset_class):
             self._registry[model_class] = toolset_class
             return toolset_class
         return decorator
+
     def get(self, model_class: type) -> Optional[type]:
         return self._registry.get(model_class)
+
     def get_by_name(self, model_name: str) -> Optional[type]:
         model_name_lower = model_name.lower()
         for model_class, toolset_class in self._registry.items():
             if model_class.__name__.lower() == model_name_lower:
                 return toolset_class, model_class
         return None, None
+
     def get_registered_models(self) -> Dict[type, type]:
         return dict(self._registry)
+
     def list_available_tools(self) -> List[Dict[str, str]]:
         tools = []
         for model_class in self._registry.keys():
@@ -154,6 +167,7 @@ class MCPRegistry:
                 'operations': ['list', 'retrieve', 'search']
             })
         return tools
+
     def get_models_with_user_mode(self) -> List[type]:
         models_with_scoped = []
         for model_class in self._registry.keys():
@@ -163,6 +177,7 @@ class MCPRegistry:
                 if isinstance(scoped_attr, Manager):
                     models_with_scoped.append(model_class)
         return models_with_scoped
+
     def register_default(self, model_class: type) -> type:
         def get_user_filtered_queryset(self):
             scoped_manager = getattr(model_class, 'scoped')
@@ -177,6 +192,7 @@ class MCPRegistry:
         )
         self._registry[model_class] = toolset_class
         return toolset_class
+
     def auto_discover(self):
         if self._auto_discovered:
             return

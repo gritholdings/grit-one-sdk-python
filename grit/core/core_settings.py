@@ -20,6 +20,7 @@ class CoreSettings(BaseSettings):
     AZURE_ACR_REGISTRY_NAME: str = ''
     AZURE_ACR_REPOSITORY_NAME: str = ''
     ADDITIONAL_INSTALLED_APPS: List[str] = []
+
     def __init__(self):
         self.ADDITIONAL_INSTALLED_APPS = []
         super().__init__()

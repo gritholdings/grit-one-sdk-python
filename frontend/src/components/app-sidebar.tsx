@@ -6,10 +6,6 @@ interface AppSidebarProps {
   [key: string]: any
 }
 
-/**
- * Convert snake_case to PascalCase
- * Examples: 'course' -> 'Course', 'course_work' -> 'CourseWork'
- */
 function toPascalCase(str: string): string {
   return str
     .split('_')
@@ -17,10 +13,6 @@ function toPascalCase(str: string): string {
     .join('')
 }
 
-/**
- * Convert snake_case to camelCase
- * Examples: 'course' -> 'course', 'course_work' -> 'courseWork'
- */
 function toCamelCase(str: string): string {
   const parts = str.split('_')
   return parts[0] + parts.slice(1).map(word =>
@@ -28,11 +20,6 @@ function toCamelCase(str: string): string {
   ).join('')
 }
 
-/**
- * Transform backend APP_METADATA_SETTINGS into AppConfiguration format
- * Backend structure: { APPS: { appKey: { label, icon, tabs } }, MODELS: {...}, TABS: {...} }
- * Frontend structure: [{ name, logo, url, navItems: [{ title, url, icon }] }]
- */
 function transformAppSettings(settings: any): any[] {
   if (!settings || !settings.APPS) {
     return []
@@ -42,28 +29,20 @@ function transformAppSettings(settings: any): any[] {
   const models = settings.MODELS || {}
   const tabs = settings.TABS || {}
 
-  // Handle both dict and array formats for APPS
   const appEntries: [string, any][] = Array.isArray(apps)
     ? apps.map((app: any, idx: number) => [`app_${idx}`, app] as [string, any])
     : Object.entries(apps)
 
   return appEntries.map(([appKey, appConfig]: [string, any]) => {
-    // Build nav items from tabs
     const navItems = (appConfig.tabs || []).map((tabKey: string) => {
-      // Convert tabKey to camelCase for lookup since backend converts all keys to camelCase
-      // e.g., 'course_work' -> 'courseWork'
       const camelKey = toCamelCase(tabKey)
 
-      // Check if it's a model or a custom tab (use camelCase key for lookup)
       const modelConfig = models[camelKey]
       const tabConfig = tabs[camelKey]
 
       if (modelConfig) {
-        // It's a model - use URL from backend (app-prefixed) or construct legacy format as fallback
         const modelName = toPascalCase(tabKey)
         const title = modelConfig.pluralLabel || modelConfig.label || modelName
-        // Prefer URL from app-specific tabUrls (set by resolve_urls_in_app_metadata),
-        // then model URL, then legacy fallback
         const url = appConfig.tabUrls?.[camelKey] || modelConfig.url || `/m/${modelName}/list`
         return {
           title,
@@ -71,14 +50,12 @@ function transformAppSettings(settings: any): any[] {
           icon: (Icons as any)[modelConfig.icon] || Icons.FileText
         }
       } else if (tabConfig) {
-        // It's a custom tab - use the tab config
         return {
           title: tabConfig.label || tabKey,
           url: tabConfig.url || (tabConfig.urlName ? `/${tabConfig.urlName}` : `/${tabKey}`),
           icon: (Icons as any)[tabConfig.icon] || Icons.Wrench
         }
       } else {
-        // Fallback - create a basic nav item using PascalCase
         const pascalKey = toPascalCase(tabKey)
         return {
           title: pascalKey.replace(/([A-Z])/g, ' $1').trim(),
@@ -88,7 +65,6 @@ function transformAppSettings(settings: any): any[] {
       }
     })
 
-    // Determine the app's main URL (first nav item or fallback)
     const mainUrl = navItems.length > 0 ? navItems[0].url : `/${appKey}`
 
     return {
@@ -105,7 +81,6 @@ export function AppSidebar({
   appConfigurations = [],
   ...props
 }: AppSidebarProps) {
-  // Parse appConfigurations if it's a string (from data-prop-app-configurations)
   let rawSettings: any = null
 
   if (typeof appConfigurations === 'string') {
@@ -119,7 +94,6 @@ export function AppSidebar({
     rawSettings = appConfigurations
   }
 
-  // Transform backend APP_METADATA_SETTINGS into AppConfiguration format
   const configs = rawSettings ? transformAppSettings(rawSettings) : []
     
   return (

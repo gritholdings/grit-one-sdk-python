@@ -104,7 +104,6 @@ export function CreateRecordDialog({
           setFormFields(fields)
           setFormData(initialFormData)
         } else {
-          // Fallback to default fields if response doesn't have form_fields
           setFormFields([
             { name: 'name', label: 'Name', type: 'text', required: true },
             { name: 'description', label: 'Description', type: 'textarea', required: false }
@@ -149,8 +148,6 @@ export function CreateRecordDialog({
       const formDataToSend = new FormData()
       Object.keys(formData).forEach(key => {
         const value = formData[key]
-        // Skip null, undefined, and empty strings to avoid UUID validation errors
-        // for optional fields like ManyToMany relationships
         if (value !== null && value !== undefined && value !== '') {
           formDataToSend.append(key, value)
         }

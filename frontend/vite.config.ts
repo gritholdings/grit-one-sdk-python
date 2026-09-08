@@ -4,16 +4,21 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import fs from "fs"
 
-// https://vite.dev/config/
-export default defineConfig({
+const DOCS_ENTRY_NAME = 'docs'
+const DOCS_ENTRY_PATH = path.resolve(
+  __dirname,
+  'src/components/docs-platform/main.tsx',
+)
+const hasDocsEntry = fs.existsSync(DOCS_ENTRY_PATH)
+
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? './' : '/',
   plugins: [
     react({
       include: '**/*.tsx',
     }),
     tailwindcss(),
     {
-      // This plugin checks if CSS files imported from input.css exist. If they don't, it
-      // returns an empty virtual CSS file instead of throwing an error.
       name: 'optional-css-import',
       resolveId(source, importer) {
         if (source.endsWith('.css') && importer?.endsWith('input.css')) {
@@ -52,15 +57,22 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: path.resolve(__dirname, 'src/main.tsx'),
+        ...(hasDocsEntry ? { [DOCS_ENTRY_NAME]: DOCS_ENTRY_PATH } : {}),
       },
       output: {
-        entryFileNames: 'assets/[name].[hash].js',
+        entryFileNames: (chunk) =>
+          chunk.name === DOCS_ENTRY_NAME
+            ? `assets/${DOCS_ENTRY_NAME}.js`
+            : 'assets/[name].[hash].js',
         chunkFileNames: 'assets/[name].[hash].js',
-        assetFileNames: 'assets/[name].[hash].[ext]',
+        assetFileNames: (asset) =>
+          hasDocsEntry && asset.names?.[0] === `${DOCS_ENTRY_NAME}.css`
+            ? `assets/${DOCS_ENTRY_NAME}.css`
+            : 'assets/[name].[hash].[ext]',
       },
     },
     cssCodeSplit: true,
     sourcemap: false,
     minify: true,
   },
-})
+}))

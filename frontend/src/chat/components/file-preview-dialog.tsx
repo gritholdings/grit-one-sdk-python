@@ -8,24 +8,12 @@ import {
 } from '@/components/ui/dialog';
 
 interface FilePreviewDialogProps {
-  /** Thread the file belongs to (used to build the preview API URL). */
   threadId: string;
-  /** Index of the file's first page in the thread's conversation_history. */
   fileIndex?: number;
   filename: string;
-  /** Human-readable page count, e.g. "3 pages". */
   pageCount?: string;
 }
 
-/**
- * Claude.ai-style preview for a file uploaded in chat.
- *
- * Renders the uploaded-file chip; clicking it opens a modal that shows the first
- * page as a thumbnail alongside the filename and page count. Clicking the
- * thumbnail downloads the PDF rebuilt from the file's stored (redacted) pages.
- * The thumbnail image and the PDF are both produced on demand by
- * `/agent/api/files/preview` — nothing is fetched until the modal is opened.
- */
 export const FilePreviewDialog = ({
   threadId,
   fileIndex,

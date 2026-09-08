@@ -49,6 +49,7 @@ def email_verified_required(function=None, redirect_url='send_verification_email
 class VerifiedUserRequiredMixin(LoginRequiredMixin):
     verification_redirect_url = 'resend_verification_email'
     verification_message = 'Please verify your email address to access this page.'
+
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return self.handle_no_permission()
@@ -81,6 +82,7 @@ class MFARequiredMixin(LoginRequiredMixin):
 class EmailVerifiedRequiredMixin:
     verification_redirect_url = 'resend_verification_email'
     verification_message = 'Please verify your email address to access this page.'
+
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated and not request.user.is_email_verified:
             messages.warning(request, self.verification_message)

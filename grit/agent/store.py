@@ -19,10 +19,13 @@ class MemoryWrapper:
 class MemoryStoreService:
     def __init__(self, config: Optional[MemoryStoreServiceConfig] = None):
         self.config = config
+
     def close(self):
         pass
+
     def _get_user_id_from_namespace(self, namespace_for_memory: tuple) -> str:
         return namespace_for_memory[1]
+
     def put_memory(self, namespace_for_memory, thread_id, memory):
         from .models import ConversationMemory, Agent
         user_id = self._get_user_id_from_namespace(namespace_for_memory)
@@ -41,6 +44,7 @@ class MemoryStoreService:
                 'current_agent': current_agent,
             }
         )
+
     def get_memory(self, namespace_for_memory, thread_id):
         from .models import ConversationMemory
         user_id = self._get_user_id_from_namespace(namespace_for_memory)
@@ -49,11 +53,13 @@ class MemoryStoreService:
             return MemoryWrapper(memory)
         except ConversationMemory.DoesNotExist:
             return None
+
     def list_memories(self, namespace_for_memory):
         from .models import ConversationMemory
         user_id = self._get_user_id_from_namespace(namespace_for_memory)
         memories = ConversationMemory.objects.filter(user_id=user_id).order_by('-updated_at')[:20]
         return [MemoryWrapper(m) for m in memories]
+
     def upsert_memory(self, namespace_for_memory: tuple, thread_id: str, key: str, new_memory: str) -> None:
         if not isinstance(namespace_for_memory, tuple):
             raise TypeError("namespace_for_memory must be a tuple")
@@ -69,6 +75,7 @@ class MemoryStoreService:
             history.append(new_memory)
             memory.conversation_history = history
             memory.save(update_fields=['conversation_history', 'updated_at'])
+
     def delete_memory(self, namespace_for_memory: tuple, thread_id: str) -> bool:
         from .models import ConversationMemory
         user_id = self._get_user_id_from_namespace(namespace_for_memory)
@@ -77,6 +84,7 @@ class MemoryStoreService:
             thread_id=thread_id
         ).delete()
         return deleted > 0
+
     def get_current_agent_id(self, user_id: str, thread_id: str) -> Optional[str]:
         from .models import ConversationMemory
         try:
@@ -84,6 +92,7 @@ class MemoryStoreService:
             return str(memory.current_agent_id) if memory.current_agent_id else None
         except ConversationMemory.DoesNotExist:
             return None
+
     def set_current_agent_id(self, user_id: str, thread_id: str, agent_id: str) -> None:
         from .models import ConversationMemory, Agent
         from django.core.exceptions import ValidationError
@@ -99,6 +108,7 @@ class MemoryStoreService:
                 'current_agent': current_agent,
             }
         )
+
     def get_memories_by_date_range(self, user_ids: list, from_date: str, to_date: str) -> list:
         from .models import ConversationMemory
         from django.utils.dateparse import parse_datetime
