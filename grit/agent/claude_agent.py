@@ -336,7 +336,7 @@ class BaseClaudeAgent:
         if getattr(self.config, 'record_usage_for_payment', False) and is_stripecustomer:
             units_remaining = await sync_to_async(lambda: user.stripecustomer.credit_balance())()
             if units_remaining <= 0:
-                yield "You have run out of units. Please purchase more units to continue using the service."
+                yield "ERR-232 You have run out of units. Please purchase more units to continue using the service."
                 return
             record_usage = await sync_to_async(get_record_usage_function)()
         await sync_to_async(self.memory_store_service.set_current_agent_id)(
@@ -570,7 +570,7 @@ The params argument is optional and varies by operation:
         if getattr(self.config, 'record_usage_for_payment', False) and is_stripecustomer:
             units_remaining = await sync_to_async(lambda: user.stripecustomer.credit_balance())()
             if units_remaining <= 0:
-                yield "You have run out of units. Please purchase more units to continue using the service."
+                yield "ERR-233 You have run out of units. Please purchase more units to continue using the service."
                 return
             record_usage = await sync_to_async(get_record_usage_function)()
         await sync_to_async(self.memory_store_service.set_current_agent_id)(

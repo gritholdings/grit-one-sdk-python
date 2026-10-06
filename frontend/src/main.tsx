@@ -6,7 +6,7 @@ import App from './App.tsx'
 async function loadComponent(componentName: string) {
   const components = {
     ...import.meta.glob('../app_frontend/src/**/*.tsx', { eager: true }),
-    ...import.meta.glob('./components/**/*.tsx', { eager: true }),
+    ...import.meta.glob(['./components/**/*.tsx', '!./components/docs-platform/main.tsx'], { eager: true }),
     ...import.meta.glob('./chat/**/*.tsx', { eager: true }),
     ...import.meta.glob('./assistant/**/*.tsx', { eager: true })
   }
