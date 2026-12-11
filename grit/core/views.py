@@ -6,8 +6,9 @@ from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, JsonResponse
 from django.templatetags.static import static
-from django.urls import resolve, Resolver404
+from django.urls import resolve, reverse, NoReverseMatch, Resolver404
 from grit.core.metadata import metadata
+from grit.core.metadata.views import get_model_key
 from grit.core.templatetags.vite_tags import vite_assets
 from grit.core.utils.permissions import check_group_permission, check_profile_visibility
 from grit.core.utils.case_conversion import camel_to_snake
@@ -50,7 +51,10 @@ def _resolve_tab_url(tab_key, app_metadata_settings, app_name=None):
     elif tab_key in tabs_config:
         url_name = tabs_config[tab_key].get('url_name', '')
         if url_name:
-            return f'/{url_name}/'
+            try:
+                return reverse(url_name)
+            except NoReverseMatch:
+                return None
     return None
 
 
@@ -107,9 +111,8 @@ def _check_model_access(user, model_name):
     is_snake_case = '_' in model_name or model_name.islower()
     model_class = None
     if is_snake_case:
-        model_name_pascal = ''.join(word.capitalize() for word in model_name.split('_'))
-        for registered_model in registered_models.keys():
-            if registered_model.__name__ == model_name_pascal:
+        for registered_model, metadata_class in registered_models.items():
+            if get_model_key(registered_model, metadata_class) == model_name:
                 model_class = registered_model
                 break
         model_name_snake = model_name
@@ -130,11 +133,11 @@ def _check_model_access(user, model_name):
 
 def _check_custom_url_access(user, url):
     try:
-        resolve(url)
+        resolver_match = resolve(url)
     except Resolver404:
         if not url.endswith('/'):
             try:
-                resolve(url + '/')
+                resolver_match = resolve(url + '/')
             except (Resolver404, Exception):
                 return False
         else:
@@ -143,11 +146,9 @@ def _check_custom_url_access(user, url):
         return False
     app_metadata_settings = getattr(settings, 'APP_METADATA_SETTINGS', {})
     tabs_config = app_metadata_settings.get('TABS', {})
-    url_stripped = url.strip('/')
     tab_key = None
     for key, tab_config in tabs_config.items():
-        url_name = tab_config.get('url_name', '')
-        if url_name == url_stripped or f'/{url_name}/' == url or url_name == url:
+        if tab_config.get('url_name') == resolver_match.view_name:
             tab_key = key
             break
     if tab_key:

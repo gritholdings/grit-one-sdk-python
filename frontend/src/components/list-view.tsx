@@ -170,7 +170,8 @@ function createColumns(columnsConfig: ColumnConfig[]): ColumnDef<Record<string, 
             return <div className={config.align === "right" ? "text-right" : ""}>{text}</div>
           }
 
-          return <div className={config.align === "right" ? "text-right" : ""}>{String(value)}</div>
+          const text = value === null || value === undefined ? '-' : String(value)
+          return <div className={config.align === "right" ? "text-right" : ""}>{text}</div>
         }
       }
     }

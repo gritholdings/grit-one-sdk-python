@@ -11,6 +11,8 @@ from grit.core.forms.services import (
     InvalidItemError,
     create_item,
     delete_item,
+    load_response_page,
+    move_item,
     serialize_form,
     update_item,
 )
@@ -44,6 +46,25 @@ def form_item(request, form_id, item_id):
             raise Http404()
         return _form_response(request.user, form)
     return _save(request, form, lambda data: update_item(form, item_id, data))
+
+
+@login_required
+@require_http_methods(["POST"])
+def form_item_move(request, form_id, item_id):
+    form = _get_form(request.user, form_id, edit=True)
+
+    def move(data):
+        if not isinstance(data, dict) or set(data) != {"index"}:
+            raise InvalidItemError({NON_FIELD_ERRORS: ['Send the move as {"index": N}.']})
+        move_item(form, item_id, data["index"])
+    return _save(request, form, move)
+
+
+@login_required
+@require_http_methods(["GET"])
+def form_responses(request, form_id):
+    form = _get_form(request.user, form_id)
+    return JsonResponse(load_response_page(form, request.GET.get("page")))
 
 
 def _save(request, form, change, status=200):

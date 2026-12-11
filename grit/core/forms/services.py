@@ -6,6 +6,7 @@ from django.core.exceptions import (
     PermissionDenied,
     ValidationError,
 )
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
@@ -65,17 +66,42 @@ def load_response(form, user):
     )
     if response is None:
         return None
+    return _serialize_response(response)
+
+
+def load_response_page(form, page=None):
+    form_data = serialize_form(form)
+    responses = (
+        form.responses.select_related("owner")
+        .prefetch_related("answers")
+        .order_by("-created_at", "-pk")
+    )
+    current = Paginator(responses, per_page=1).get_page(page)
+    row = next(iter(current), None)
+    response = None
+    if row is not None:
+        response = _serialize_response(row)
+        response["respondent_email"] = row.owner.email if row.owner else None
+        response["status"] = response_status(form_data, response)
     return {
-        "response_id": str(response.pk),
-        "form_id": str(response.form_id),
-        "create_time": response.created_at,
-        "last_submitted_time": response.last_submitted_at,
-        "form_revision": response.form_revision,
-        "answers": {
-            str(answer.question_id): _serialize_answer(answer)
-            for answer in response.answers.all()
-        },
+        "form": form_data,
+        "total": current.paginator.count,
+        "page": current.number,
+        "response": response,
     }
+
+
+def response_status(form_data, response):
+    answered = set(response["answers"]) if response else set()
+    if not answered:
+        return "not_started"
+    required = {
+        question["question_id"]
+        for item in form_data["items"]
+        for question in item["questions"]
+        if question["required"]
+    }
+    return "completed" if required <= answered else "in_progress"
 
 
 def serialize_form(form):
@@ -134,9 +160,41 @@ def delete_item(form, item_id):
     form.bump_revision()
 
 
+@transaction.atomic
+def move_item(form, item_id, index):
+    _lock(form)
+    item = form.items.get(pk=item_id)
+    order = list(form.items.exclude(pk=item.pk))
+    if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index <= len(order):
+        raise InvalidItemError({"index": [f"index must be a whole number from 0 to {len(order)}."]})
+    order.insert(index, item)
+    changed = []
+    for position, each in enumerate(order):
+        if each.position != position:
+            each.position = position
+            changed.append(each)
+    Item.objects.bulk_update(changed, ["position"])
+    form.bump_revision()
+    return item
+
+
 def _require_user(user):
     if user is None or not user.is_authenticated:
         raise PermissionDenied("Sign in to answer this form.")
+
+
+def _serialize_response(response):
+    return {
+        "response_id": str(response.pk),
+        "form_id": str(response.form_id),
+        "create_time": response.created_at,
+        "last_submitted_time": response.last_submitted_at,
+        "form_revision": response.form_revision,
+        "answers": {
+            str(answer.question_id): _serialize_answer(answer)
+            for answer in response.answers.all()
+        },
+    }
 
 
 def _serialize_answer(answer):

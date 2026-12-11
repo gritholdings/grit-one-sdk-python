@@ -62,6 +62,44 @@ def _assert_docs_prebuilt():
             f"`python internal.py sync_repos <client>` to copy the rendered site here."
         )
     print(f"Using prebuilt documentation from {target}/ ({len(pages)} pages).")
+MAIN_MANIFEST_PATH = Path("home") / "static" / "home" / "dist" / "manifest.json"
+MAIN_ENTRY = "src/main.tsx"
+MAX_MAIN_ENTRY_CHUNKS = 10
+
+
+def _assert_main_bundle_not_fragmented(manifest_path=MAIN_MANIFEST_PATH):
+    path = Path(manifest_path)
+    if not path.is_file():
+        raise RuntimeError(
+            f"No Vite manifest at {path} after `npm run build`. Every page that "
+            f"uses {{% vite_assets %}} would be deployed without its JavaScript."
+        )
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    if MAIN_ENTRY not in manifest:
+        raise RuntimeError(
+            f"{path} has no {MAIN_ENTRY!r} entry, which vite_tags.py loads on every "
+            f"app page. Check the 'main' input in frontend/vite.config.ts."
+        )
+    chunks = set()
+    pending = list(manifest[MAIN_ENTRY].get("imports", []))
+    while pending:
+        key = pending.pop()
+        if key not in chunks:
+            chunks.add(key)
+            pending.extend(manifest.get(key, {}).get("imports", []))
+    if len(chunks) > MAX_MAIN_ENTRY_CHUNKS:
+        raise RuntimeError(
+            f"The main bundle's entry ({MAIN_ENTRY}) statically loads {len(chunks)} "
+            f"chunks (limit {MAX_MAIN_ENTRY_CHUNKS}), e.g. {', '.join(sorted(chunks)[:3])}.\n"
+            f"  Each is a request the browser finishes before any component mounts: "
+            f"instant on localhost, seconds in production.\n"
+            f"  The usual cause is a module imported lazily by a name only known at "
+            f"runtime (lucide's DynamicIcon, Shiki's bundledLanguages) in the same "
+            f"build as a static import of it; frontend/vite.config.ts builds the docs "
+            f"bundle apart from the main one for this reason."
+        )
+    print(f"Preflight OK: the main bundle's entry loads {len(chunks)} chunk(s) "
+          f"statically (limit {MAX_MAIN_ENTRY_CHUNKS}).")
 
 
 def build_image(provider):
@@ -85,6 +123,7 @@ def build_image(provider):
         print("Building frontend assets...")
         subprocess.run(npm_build_command, shell=True, check=True, timeout=120)
         print("Frontend build completed successfully.")
+        _assert_main_bundle_not_fragmented()
         print("Collecting static files...")
         subprocess.run(collectstatic_command, shell=True, check=True, timeout=30)
         if docs_settings.RENDER_ON_BUILD:
@@ -99,13 +138,14 @@ def build_image(provider):
         print("Docker image built successfully.")
     except subprocess.TimeoutExpired as error:
         print(f"Command timed out: {error}")
-        print("Try to open Docker Desktop, then reset/resume. Make sure it says Engine running")
+        if "docker" in str(error.cmd):
+            print("Try to open Docker Desktop, then reset/resume. Make sure it says Engine running")
         raise
     except subprocess.CalledProcessError as error:
         print(f"An error occurred during the build process: {error}")
         if "npm" in str(error.cmd):
             print("Make sure Node.js and npm are installed on your system.")
-        else:
+        elif "docker" in str(error.cmd):
             print("Try to open Docker Desktop, then reset/resume. Make sure it says Engine running")
         raise
 

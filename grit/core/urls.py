@@ -9,7 +9,7 @@ from grit.core.shortcuts import auth_redirect
 from grit.core.workflows import views as workflow_views
 autodiscover()
 urlpatterns = [
-    path('health', core_views.health, name='health'),
+    path('health/', core_views.health, name='health'),
     path('api/workflows/', include('grit.core.workflows.urls')),
     path('api/forms/', include('grit.core.forms.urls')),
     path('workflows/', workflow_views.workflow_list_page, name='workflow_list_page'),

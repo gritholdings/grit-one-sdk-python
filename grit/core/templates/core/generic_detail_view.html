@@ -17,6 +17,7 @@
          data-prop-detail-actions="{{ detail_actions_json }}"
          data-prop-model-name="{{ model_name }}"
          data-prop-update-url="{% url model_name_lower|add:'_update' object.id %}"
+         data-prop-can-delete="{{ can_delete|yesno:'true,false,true' }}"
          data-prop-app-configurations="{{ app_metadata_settings_json }}">
              <!-- Skeleton loader -->
     <div class="flex min-h-screen w-full animate-pulse">

@@ -1,19 +1,5 @@
-/**
- * FormQuestions — a grit.core Form's questions, shown in form order and
- * edited in place.
- *
- * A building block for a Form's `detail_component` (see
- * app_frontend/src/form-detail.tsx): place it inside <RecordDetail> and it
- * reads the form's id from there. It loads and saves through the forms API
- * (grit/core/forms/views.py), which answers every change with the whole form,
- * so the list always redraws from what was saved.
- *
- * A question's settings are edited as JSON, in the shape the server stores and
- * checks (grit/core/db/models/form.py), so every option the model supports can
- * be set; a mistake comes back as a message under the field it's about.
- */
-import { useEffect, useState } from "react"
-import { AlertCircle, Circle, Pencil, Plus, Square, Trash2 } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { AlertCircle, ArrowDown, ArrowUp, Circle, Pencil, Plus, Square, Trash2 } from "lucide-react"
 
 import { useRecordDetail } from "@/components/record-detail-context"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -49,18 +35,16 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { getCsrfToken } from "@/lib/cookies"
 
-// Shapes from grit.core.forms.services.serialize_form. A config holds a kind's
-// settings shaped like Google's, so its keys depend on the kind.
-type Config = Record<string, any>
+export type Config = Record<string, any>
 
-interface FormQuestion {
+export interface FormQuestion {
   question_id: string
   kind: string
   required: boolean
   config: Config
 }
 
-interface FormItem {
+export interface FormItem {
   item_id: string
   kind: string
   title: string
@@ -69,18 +53,13 @@ interface FormItem {
   questions: FormQuestion[]
 }
 
-// What every forms API call answers with.
 interface FormState {
   form: { items: FormItem[] }
   can_edit: boolean
 }
 
-// Server messages by field, e.g. "title" or "questions.0.config".
 type Errors = Record<string, string[]>
 
-// The types "Add question" offers, each starting from settings the server
-// accepts. A grid is a question_group item whose rows are its questions; every
-// other type is a question item holding one question of that kind.
 const QUESTION_TYPES: { value: string; label: string; settings: Config; hint: string }[] = [
   {
     value: "choice",
@@ -160,7 +139,6 @@ function isQuestionItem(item: FormItem) {
   return item.kind === "question" || item.kind === "question_group"
 }
 
-// The type as a respondent sees it, e.g. "Checkboxes" or "Checkbox grid".
 function typeLabel(item: FormItem): string {
   if (item.kind === "question_group") {
     return item.config.grid?.columns?.type === "checkbox" ? "Checkbox grid" : "Multiple choice grid"
@@ -194,7 +172,6 @@ function formatSize(bytes: number) {
   return `${bytes} bytes`
 }
 
-// Settings the type label doesn't already say, in words.
 function settingsSummary(question: FormQuestion): string | null {
   const { config } = question
   switch (question.kind) {
@@ -219,7 +196,6 @@ function settingsSummary(question: FormQuestion): string | null {
   }
 }
 
-// A choice question's options, or a grid's columns, marked the way they're answered.
 function Options({ config }: { config: Config }) {
   const options: Config[] = Array.isArray(config.options) ? config.options : []
   const Marker = config.type === "checkbox" ? Square : Circle
@@ -239,7 +215,6 @@ function Options({ config }: { config: Config }) {
   )
 }
 
-// What a respondent sees under the title and description.
 function ItemDetails({ item }: { item: FormItem }) {
   if (item.kind === "question_group") {
     return (
@@ -263,7 +238,6 @@ function ItemDetails({ item }: { item: FormItem }) {
     )
   }
   if (item.kind === "image" || item.kind === "video") {
-    // Plain text, not links: the URIs are whatever the author typed.
     const text = item.kind === "image"
       ? item.config.image?.alt_text || item.config.image?.source_uri
       : [item.config.video?.youtube_uri, item.config.caption].filter(Boolean).join(" · ")
@@ -278,15 +252,27 @@ function ItemDetails({ item }: { item: FormItem }) {
 
 interface ItemRowProps {
   item: FormItem
-  /** Its number among the form's questions; unset for sections, text and media. */
   number?: number
-  /** Unset when the user may not edit the form. */
   onEdit?: () => void
   onDelete?: () => void
+  onMove?: (offset: -1 | 1) => void
+  canMoveUp?: boolean
+  canMoveDown?: boolean
+  focusArrow?: -1 | 1
 }
 
-function ItemRow({ item, number, onEdit, onDelete }: ItemRowProps) {
+function ItemRow({ item, number, onEdit, onDelete, onMove, canMoveUp, canMoveDown, focusArrow }: ItemRowProps) {
   const required = item.kind === "question" && item.questions[0]?.required
+  const upRef = useRef<HTMLButtonElement>(null)
+  const downRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (focusArrow === undefined) return
+    const [used, other] = focusArrow === -1 ? [upRef, downRef] : [downRef, upRef]
+    const target = used.current?.disabled ? other : used
+    target.current?.focus()
+  }, [focusArrow])
+
   return (
     <li className="px-4 py-4 sm:px-6">
       <div className="flex items-start justify-between gap-4">
@@ -312,6 +298,30 @@ function ItemRow({ item, number, onEdit, onDelete }: ItemRowProps) {
             </Button>
           </div>
         )}
+        {onMove && (
+          <div className="flex shrink-0 gap-1">
+            <Button
+              ref={upRef}
+              size="sm"
+              variant="ghost"
+              onClick={() => onMove(-1)}
+              disabled={!canMoveUp}
+              aria-label="Move up"
+            >
+              <ArrowUp className="h-4 w-4" />
+            </Button>
+            <Button
+              ref={downRef}
+              size="sm"
+              variant="ghost"
+              onClick={() => onMove(1)}
+              disabled={!canMoveDown}
+              aria-label="Move down"
+            >
+              <ArrowDown className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
       </div>
     </li>
   )
@@ -328,7 +338,6 @@ function FieldErrors({ messages }: { messages?: string[] }) {
   )
 }
 
-// A grid row being edited; `key` keeps React's inputs attached to their rows.
 interface Row {
   key: string
   question_id?: string
@@ -341,7 +350,6 @@ const newRow = (title = ""): Row => ({ key: `new-${nextRowKey++}`, title, requir
 
 interface QuestionDialogProps {
   apiUrl: string
-  /** The question item or grid to edit; null adds a new question. */
   item: FormItem | null
   onClose: () => void
   onSaved: (state: FormState) => void
@@ -354,8 +362,6 @@ function QuestionDialog({ apiUrl, item, onClose, onSaved }: QuestionDialogProps)
   const [title, setTitle] = useState(item?.title ?? "")
   const [description, setDescription] = useState(item?.description ?? "")
   const [required, setRequired] = useState(question?.required ?? false)
-  // A grid's settings are its item's config (the shared columns); any other
-  // type's are its question's config.
   const [settings, setSettings] = useState(() =>
     toJson(item === null ? settingsFor("choice") : isGridItem ? item.config : question?.config ?? {})
   )
@@ -375,7 +381,6 @@ function QuestionDialog({ apiUrl, item, onClose, onSaved }: QuestionDialogProps)
   const grid = type === "grid"
   const settingsKey = grid ? "config" : "questions.0.config"
   const hint = QUESTION_TYPES.find((option) => option.value === type)?.hint
-  // Errors are shown under their own field; the rest go in the alert on top.
   const fieldKeys = new Set([
     "title",
     "description",
@@ -409,8 +414,6 @@ function QuestionDialog({ apiUrl, item, onClose, onSaved }: QuestionDialogProps)
       setErrors({ [settingsKey]: ["Settings must be valid JSON."] })
       return
     }
-    // Shaped like one of serialize_form's items. Ids tell the server which
-    // existing questions are kept; kinds are only sent for new ones.
     const body = grid
       ? {
           ...(item ? {} : { kind: "question_group" }),
@@ -613,18 +616,15 @@ function QuestionDialog({ apiUrl, item, onClose, onSaved }: QuestionDialogProps)
   )
 }
 
-/**
- * The form's questions, in order, with Add, Edit and Delete for users who may
- * edit the form. Must be rendered inside <RecordDetail>.
- */
 export default function FormQuestions() {
   const { record } = useRecordDetail()
   const apiUrl = `/api/forms/${String(record.id)}/`
   const [state, setState] = useState<FormState | null>(null)
   const [error, setError] = useState<string | null>(null)
-  // The item being edited, "new" while one is being added, or null.
   const [editing, setEditing] = useState<FormItem | "new" | null>(null)
   const [deleting, setDeleting] = useState<FormItem | null>(null)
+  const [moving, setMoving] = useState(false)
+  const [lastMove, setLastMove] = useState<{ itemId: string; offset: -1 | 1 } | null>(null)
 
   useEffect(() => {
     let ignore = false
@@ -652,6 +652,26 @@ export default function FormQuestions() {
       setState(await response.json())
     } catch {
       setError("Couldn't delete the question. Please try again.")
+    }
+  }
+
+  async function handleMove(item: FormItem, index: number, offset: -1 | 1) {
+    setError(null)
+    setLastMove(null)
+    setMoving(true)
+    try {
+      const response = await fetch(`${apiUrl}items/${item.item_id}/move/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+        body: JSON.stringify({ index: index + offset }),
+      })
+      if (!response.ok) throw new Error(`Moving failed (${response.status})`)
+      setState(await response.json())
+    } catch {
+      setError("Couldn't save the new order. Please try again.")
+    } finally {
+      setMoving(false)
+      setLastMove({ itemId: item.item_id, offset })
     }
   }
 
@@ -687,13 +707,17 @@ export default function FormQuestions() {
           <p className="px-4 py-5 sm:px-6 text-sm text-gray-500">No questions yet.</p>
         ) : (
           <ol className="divide-y divide-gray-200">
-            {items.map((item) => (
+            {items.map((item, index) => (
               <ItemRow
                 key={item.item_id}
                 item={item}
                 number={numbers.get(item.item_id)}
                 onEdit={canEdit ? () => setEditing(item) : undefined}
                 onDelete={canEdit ? () => setDeleting(item) : undefined}
+                onMove={canEdit ? (offset) => handleMove(item, index, offset) : undefined}
+                canMoveUp={!moving && index > 0}
+                canMoveDown={!moving && index < items.length - 1}
+                focusArrow={lastMove?.itemId === item.item_id ? lastMove.offset : undefined}
               />
             ))}
           </ol>

@@ -1,5 +1,8 @@
 class ModelMetadata:
     model_key = None
+    exclude = None
+    can_create = True
+    can_delete = True
     list_display = None
     list_actions = None
     list_bulk_actions = None

@@ -56,10 +56,7 @@ def filter_app_metadata_by_user_profile(settings: AppMetadataSettingsTypedDict, 
         return settings
     if hasattr(user, 'is_superuser') and user.is_superuser:
         return settings
-    if not hasattr(user, 'profile') or not user.profile:
-        return settings
-    profile = user.profile
-    profile_name = profile.name if hasattr(profile, 'name') else None
+    profile_name = getattr(user, 'profile', None)
     if not profile_name:
         return settings
     profiles_config = settings.get('PROFILES', {})
@@ -156,10 +153,7 @@ def check_profile_visibility(
         return True
     if not settings or 'PROFILES' not in settings:
         return False
-    if not hasattr(user, 'profile') or not user.profile:
-        return False
-    profile = user.profile
-    profile_name = profile.name if hasattr(profile, 'name') else None
+    profile_name = getattr(user, 'profile', None)
     if not profile_name:
         return False
     profiles_config = settings.get('PROFILES', {})
@@ -188,10 +182,7 @@ def check_profile_permission(
         return True
     if not settings or 'PROFILES' not in settings:
         return False
-    if not hasattr(user, 'profile') or not user.profile:
-        return False
-    profile = user.profile
-    profile_name = profile.name if hasattr(profile, 'name') else None
+    profile_name = getattr(user, 'profile', None)
     if not profile_name:
         return False
     profiles_config = settings.get('PROFILES', {})
@@ -215,10 +206,7 @@ def get_user_field_permissions(
         return {}, False, False
     if not settings or 'PROFILES' not in settings:
         return {}, False, False
-    if not hasattr(user, 'profile') or not user.profile:
-        return {}, False, False
-    profile = user.profile
-    profile_name = profile.name if hasattr(profile, 'name') else None
+    profile_name = getattr(user, 'profile', None)
     if not profile_name:
         return {}, False, False
     profiles_config = settings.get('PROFILES', {})

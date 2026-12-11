@@ -45,8 +45,10 @@ interface NavActionsProps {
     label: string
     icon?: React.ComponentType
     href?: string
+    target?: string
     url?: string
     method?: string
+    confirm?: string
     action?: string
     component?: string
     props?: Record<string, any>
@@ -67,7 +69,10 @@ export function NavActions({ groups = defaultGroups, deleteUrl, modelName, bulkA
   const [showComponentDialog, setShowComponentDialog] = React.useState<{component: string, props: any} | null>(null)
   const [showCreateDialog, setShowCreateDialog] = React.useState(false)
   const [createUrl, setCreateUrl] = React.useState<string>("")
-  
+  const [pendingPost, setPendingPost] = React.useState<{ label: string, url: string, confirm: string } | null>(null)
+  const [isPosting, setIsPosting] = React.useState(false)
+  const [postError, setPostError] = React.useState<string | null>(null)
+
   const validGroups = Array.isArray(groups) ? groups : defaultGroups
 
   const findCreateUrl = React.useCallback(() => {
@@ -243,6 +248,48 @@ export function NavActions({ groups = defaultGroups, deleteUrl, modelName, bulkA
     }
   }
 
+  const handleConfirmedPost = async () => {
+    if (!pendingPost) return
+
+    setIsPosting(true)
+    setPostError(null)
+
+    try {
+      const getCookie = (name: string) => {
+        const value = `; ${document.cookie}`
+        const parts = value.split(`; ${name}=`)
+        if (parts.length === 2) return parts.pop()?.split(';').shift()
+        return null
+      }
+
+      const response = await fetch(pendingPost.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRFToken': getCookie('csrftoken') || ''
+        },
+        credentials: 'same-origin'
+      })
+      const data = await response.json().catch(() => null)
+
+      if (response.ok && data?.success) {
+        if (data.redirect_url) {
+          window.location.href = data.redirect_url
+        } else {
+          window.location.reload()
+        }
+        return
+      }
+      setPostError(data?.error || `The request failed (${response.status}).`)
+    } catch (error) {
+      console.error('Error running action:', error)
+      setPostError('Could not reach the server. Check your connection and try again.')
+    } finally {
+      setIsPosting(false)
+    }
+  }
+
   return (
     <div className="more-actions-button flex items-center gap-2 text-sm">
       {/* <div className="text-muted-foreground hidden font-medium md:inline-block">
@@ -293,6 +340,10 @@ export function NavActions({ groups = defaultGroups, deleteUrl, modelName, bulkA
                                     recordName: item.props?.recordName || ''
                                   }
                                 }))
+                              } else if (item.url && item.method === 'POST' && item.confirm) {
+                                setIsOpen(false)
+                                setPostError(null)
+                                setPendingPost({ label: item.label, url: item.url, confirm: item.confirm })
                               } else if (item.url && item.method === 'POST') {
                                 try {
                                   const getCookie = (name: string) => {
@@ -352,6 +403,8 @@ export function NavActions({ groups = defaultGroups, deleteUrl, modelName, bulkA
                                 } catch (error) {
                                   console.error('Error creating record:', error)
                                 }
+                              } else if (item.href && item.target) {
+                                window.open(item.href, item.target, 'noopener,noreferrer')
                               } else if (item.href) {
                                 window.location.href = item.href
                               }
@@ -424,7 +477,35 @@ export function NavActions({ groups = defaultGroups, deleteUrl, modelName, bulkA
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      
+
+      {/* Confirmation Dialog for POST actions that declare `confirm` */}
+      <Dialog
+        open={!!pendingPost}
+        onOpenChange={(open) => { if (!open && !isPosting) setPendingPost(null) }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{pendingPost?.label}</DialogTitle>
+            <DialogDescription>{pendingPost?.confirm}</DialogDescription>
+          </DialogHeader>
+          {postError && (
+            <p className="text-sm text-destructive" role="alert">{postError}</p>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setPendingPost(null)}
+              disabled={isPosting}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleConfirmedPost} disabled={isPosting}>
+              {isPosting ? 'Working...' : pendingPost?.label}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Component-based Action Dialog */}
       {showComponentDialog && (
         <Dialog open={!!showComponentDialog} onOpenChange={(open) => !open && setShowComponentDialog(null)}>

@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends 'base_generic.html' %}
 
 {% block content %}
 <div class="container mx-auto px-4 py-8">
@@ -19,7 +19,7 @@
                 <p class="text-sm text-yellow-800">
                     <strong>Didn't receive the email?</strong> Check your spam folder or
                     {% if user.is_authenticated %}
-                    <a href="{% url 'resend_verification_email' %}" class="text-blue-600 hover:text-blue-800 underline">
+                    <a href="{% url 'send_verification_email' %}" class="text-blue-600 hover:text-blue-800 underline">
                         request a new verification email
                     </a>.
                     {% else %}

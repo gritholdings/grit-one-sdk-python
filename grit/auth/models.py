@@ -1,4 +1,5 @@
 import uuid
+from django.conf import settings
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.utils import timezone
@@ -21,6 +22,11 @@ class CustomUserManager(BaseUserManager):
         return self.create_user(email, password, **extra_fields)
 
 
+def profile_choices():
+    app_metadata = getattr(settings, 'APP_METADATA_SETTINGS', None) or {}
+    return [(key, key) for key in app_metadata.get('PROFILES') or {}]
+
+
 class CustomUser(AbstractBaseUser, PermissionsMixin):
     id = models.UUIDField(default=uuid.uuid4, unique=True, primary_key=True)
     email = models.EmailField(verbose_name='email address', unique=True)
@@ -31,9 +37,7 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     metadata = models.JSONField(default=dict, blank=True, null=True)
-    profile = models.ForeignKey( 'Profile',
-        on_delete=models.DO_NOTHING, related_name='users',
-        null=True, blank=True)
+    profile = models.CharField(max_length=255, null=True, blank=True, choices=profile_choices)
     objects = CustomUserManager()
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
@@ -49,17 +53,6 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         if self.metadata is None:
             self.metadata = {}
         super().save(*args, **kwargs)
-
-
-class Profile(models.Model):
-    id = models.UUIDField(default=uuid.uuid4, unique=True, primary_key=True)
-    name = models.CharField(max_length=255)
-    metadata = models.JSONField(default=dict, blank=True, null=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    def __str__(self):
-        return self.name
 
 
 class UserSession(models.Model):

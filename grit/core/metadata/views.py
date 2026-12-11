@@ -1,5 +1,5 @@
 import json
-from typing import Any
+from typing import Any, Literal
 from django import forms
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
@@ -42,6 +42,38 @@ def _is_field_readable(
     if has_field_config:
         return False
     return True
+
+
+def _pin_excluded_fields(field_perms: dict, model) -> dict:
+    from grit.core.metadata import metadata as meta_registry
+    excluded = getattr(meta_registry.get(model), 'exclude', None) or ()
+    if not excluded:
+        return field_perms
+    pinned = {field_name: {'readable': False, 'editable': False} for field_name in excluded}
+    return {**field_perms, **pinned}
+
+
+def _get_field_permissions(user, model, model_key):
+    field_perms, has_field_config, view_all_fields = get_user_field_permissions(
+        user, model_key, settings.APP_METADATA_SETTINGS
+    )
+    return _pin_excluded_fields(field_perms, model), has_field_config, view_all_fields
+
+
+def _has_model_permission(
+    user,
+    model,
+    model_key: str,
+    action: Literal['view', 'add', 'change', 'delete'],
+    profile_permission: Literal['allow_read', 'allow_create', 'allow_edit', 'allow_delete'],
+) -> bool:
+    if user.is_superuser:
+        return True
+    return (
+        user.has_perm(f'{model._meta.app_label}.{action}_{model_key}')
+        or check_group_permission(user, model_key, settings.APP_METADATA_SETTINGS)
+        or check_profile_permission(user, model_key, profile_permission, settings.APP_METADATA_SETTINGS)
+    )
 
 
 def _get_inline_field_name(parent_model, inline_model):
@@ -285,6 +317,22 @@ def _set_model_field_value(obj, field_name, value, model):
         return True
     except FieldDoesNotExist:
         return False
+DETAIL_ACTION_PLACEHOLDER_KEYS = ('url', 'href', 'confirm')
+DETAIL_ACTION_URL_KEYS = ('url', 'href')
+
+
+def _substitute_record_placeholders(value: str, obj, model, quote_values: bool = False) -> str:
+    from urllib.parse import quote
+
+    def _render(field_value) -> str:
+        text = str(field_value)
+        return quote(text, safe='') if quote_values else text
+    value = value.replace('{id}', _render(obj.id))
+    for field in model._meta.fields:
+        placeholder = f'{{{field.name}}}'
+        if placeholder in value:
+            value = value.replace(placeholder, _render(getattr(obj, field.name, '')))
+    return value
 
 
 def _process_single_action(action, model_name, model_name_lower, current_app_name):
@@ -334,6 +382,8 @@ def serialize_form_for_react(form_class, user=None, instance=None, model_name=No
     view_all_fields = False
     if user and model_name:
         field_perms, has_field_config, view_all_fields = get_user_field_permissions(user, model_name, settings.APP_METADATA_SETTINGS)
+    form_model = getattr(getattr(form_class, '_meta', None), 'model', None)
+    field_perms = _pin_excluded_fields(field_perms, form_model)
     form_data = {}
     for field_name, field in form_instance.fields.items():
         if not _is_field_readable(field_name, field_perms, has_field_config, view_all_fields):
@@ -346,8 +396,10 @@ def serialize_form_for_react(form_class, user=None, instance=None, model_name=No
             widget_type = "Select"
         elif isinstance(widget, forms.CheckboxInput):
             widget_type = "Checkbox"
-        elif isinstance(widget, (forms.DateInput, forms.DateTimeInput)):
+        elif isinstance(widget, forms.DateInput):
             widget_type = "DateInput"
+        elif isinstance(widget, forms.DateTimeInput):
+            widget_type = "DateTimeInput"
         elif isinstance(widget, forms.NumberInput):
             widget_type = "NumberInput"
         elif isinstance(widget, forms.EmailInput):
@@ -395,20 +447,14 @@ class MetadataViewGenerator:
     def create_list_view(model, metadata_class):
         @login_required
         def list_view(request):
-            app_label = model._meta.app_label
             model_name = model.__name__
             model_name_lower = get_model_key(model, metadata_class)
-            permission = f'{app_label}.view_{model_name_lower}'
             import re
             app_name_match = re.match(r'^/app/([^/]+)/', request.path)
             current_app_name = app_name_match.group(1) if app_name_match else None
             requested_auto_open_create = request.path.rstrip('/').endswith('/list/new')
-            if not request.user.is_superuser:
-                django_granted = request.user.has_perm(permission)
-                groups_granted = check_group_permission(request.user, model_name_lower, settings.APP_METADATA_SETTINGS)
-                profiles_granted = check_profile_permission(request.user, model_name_lower, 'allow_read', settings.APP_METADATA_SETTINGS)
-                if not (django_granted or groups_granted or profiles_granted):
-                    raise Http404()
+            if not _has_model_permission(request.user, model, model_name_lower, 'view', 'allow_read'):
+                raise Http404()
             queryset = _get_user_queryset(model, request.user)
             if hasattr(metadata_class, 'ordering') and metadata_class.ordering:
                 queryset = queryset.order_by(*metadata_class.ordering)
@@ -452,7 +498,7 @@ class MetadataViewGenerator:
                 page_obj = paginator.page(1)
             except EmptyPage:
                 page_obj = paginator.page(paginator.num_pages)
-            field_perms, has_field_config, view_all_fields = get_user_field_permissions(request.user, model_name_lower, settings.APP_METADATA_SETTINGS)
+            field_perms, has_field_config, view_all_fields = _get_field_permissions(request.user, model, model_name_lower)
             items_data = []
             for item in page_obj:
                 item_dict = {
@@ -536,6 +582,8 @@ class MetadataViewGenerator:
                             action, model_name, model_name_lower, current_app_name
                         )
                         if is_new:
+                            if not getattr(metadata_class, 'can_create', True):
+                                continue
                             has_new_action = True
                         if processed is not None:
                             processed_group.append(processed)
@@ -563,6 +611,8 @@ class MetadataViewGenerator:
                         'key': view_key,
                         'label': view_config.get('label', view_key.title()),
                     })
+            models_config = settings.APP_METADATA_SETTINGS.get('MODELS', {})
+            model_label = models_config.get(model_name_lower, {}).get('label') or model_name
             context = {
                 'items': items_data,
                 'columns': json.dumps(columns, cls=DjangoJSONEncoder),
@@ -570,7 +620,7 @@ class MetadataViewGenerator:
                 'bulk_actions': json.dumps(bulk_actions, cls=DjangoJSONEncoder),
                 'model_name': model_name,
                 'model_name_lower': model_name_lower,
-                'title': f'{model_name} List',
+                'title': f'{model_label} List',
                 'pagination': pagination_data,
                 'pagination_json': json.dumps(pagination_data, cls=DjangoJSONEncoder),
                 'search_query': search_query,
@@ -609,20 +659,14 @@ class MetadataViewGenerator:
             model_name = model.__name__
             model_name_lower = get_model_key(model, metadata_class)
             id_param = f'{model_name_lower}_id'
-            app_label = model._meta.app_label
-            permission = f'{app_label}.view_{model_name_lower}'
-            if not request.user.is_superuser:
-                django_granted = request.user.has_perm(permission)
-                groups_granted = check_group_permission(request.user, model_name_lower, settings.APP_METADATA_SETTINGS)
-                profiles_granted = check_profile_permission(request.user, model_name_lower, 'allow_read', settings.APP_METADATA_SETTINGS)
-                if not (django_granted or groups_granted or profiles_granted):
-                    raise Http404()
+            if not _has_model_permission(request.user, model, model_name_lower, 'view', 'allow_read'):
+                raise Http404()
             object_id = kwargs.get(id_param)
             if not object_id:
                 raise Http404(f"No {model_name} ID provided")
             queryset = _get_user_queryset(model, request.user)
             obj = get_object_or_404(queryset, id=object_id)
-            field_perms, has_field_config, view_all_fields = get_user_field_permissions(request.user, model_name_lower, settings.APP_METADATA_SETTINGS)
+            field_perms, has_field_config, view_all_fields = _get_field_permissions(request.user, model, model_name_lower)
             obj_data = {
                 'id': str(obj.id),
                 'name': getattr(obj, 'name', str(obj)),
@@ -785,12 +829,14 @@ class MetadataViewGenerator:
                             props_copy = action_copy['props'].copy()
                             for key, value in props_copy.items():
                                 if isinstance(value, str):
-                                    value = value.replace('{id}', str(obj.id))
-                                    for field_name in model._meta.fields:
-                                        field_value = getattr(obj, field_name.name, '')
-                                        value = value.replace(f'{{{field_name.name}}}', str(field_value))
-                                    props_copy[key] = value
+                                    props_copy[key] = _substitute_record_placeholders(value, obj, model)
                             action_copy['props'] = props_copy
+                        for key in DETAIL_ACTION_PLACEHOLDER_KEYS:
+                            if isinstance(action_copy.get(key), str):
+                                action_copy[key] = _substitute_record_placeholders(
+                                    action_copy[key], obj, model,
+                                    quote_values=key in DETAIL_ACTION_URL_KEYS,
+                                )
                         processed_group.append(action_copy)
                     detail_actions.append(processed_group)
             can_summarize = (
@@ -872,6 +918,7 @@ class MetadataViewGenerator:
                         inline_config['hidden_fields'] = hidden_fields
                     if create_url:
                         inline_config['create_url'] = create_url
+                    inline_config['url_templates'] = _build_related_url_templates(inline_model)
                     inlines_data.append(inline_config)
             elif getattr(metadata_class, 'detail_component', None):
                 for related_model, alias in _discover_related_models(model):
@@ -887,9 +934,7 @@ class MetadataViewGenerator:
                         related_field_perms,
                         related_has_field_config,
                         related_view_all_fields,
-                    ) = get_user_field_permissions(
-                        request.user, related_model_lower, settings.APP_METADATA_SETTINGS
-                    )
+                    ) = _get_field_permissions(request.user, related_model, related_model_lower)
                     related_items = [
                         _serialize_related_object(
                             related_obj,
@@ -942,6 +987,7 @@ class MetadataViewGenerator:
                 'model_name': model_name,
                 'model_name_lower': model_name_lower,
                 'detail_component': getattr(metadata_class, 'detail_component', None),
+                'can_delete': getattr(metadata_class, 'can_delete', True),
                 'title': f'{model_name} Detail',
                 'app_metadata_settings_json': json.dumps(convert_keys_to_camel_case(resolve_urls_in_app_metadata(filtered_settings))),
                 f'{model_name_lower}': obj,
@@ -974,18 +1020,14 @@ class MetadataViewGenerator:
         @login_required
         @require_http_methods(["GET", "POST"])
         def create_view(request):
+            if not getattr(metadata_class, 'can_create', True):
+                raise Http404()
             model_name = model.__name__
             model_name_lower = get_model_key(model, metadata_class)
-            app_label = model._meta.app_label
-            permission = f'{app_label}.add_{model_name_lower}'
-            if not request.user.is_superuser:
-                django_granted = request.user.has_perm(permission)
-                groups_granted = check_group_permission(request.user, model_name_lower, settings.APP_METADATA_SETTINGS)
-                profiles_granted = check_profile_permission(request.user, model_name_lower, 'allow_create', settings.APP_METADATA_SETTINGS)
-                if not (django_granted or groups_granted or profiles_granted):
-                    raise Http404()
+            if not _has_model_permission(request.user, model, model_name_lower, 'add', 'allow_create'):
+                raise Http404()
             if request.method == 'GET':
-                field_perms, has_field_config, _view_all_fields = get_user_field_permissions(request.user, model_name_lower, settings.APP_METADATA_SETTINGS)
+                field_perms, has_field_config, _view_all_fields = _get_field_permissions(request.user, model, model_name_lower)
                 form_class = getattr(metadata_class, 'form', None)
                 if not form_class:
                     try:
@@ -1000,11 +1042,11 @@ class MetadataViewGenerator:
                     except TypeError:
                         dummy_form = form_class()
                     for field_name, field in dummy_form.fields.items():
-                        if has_field_config:
-                            if field_name not in field_perms:
-                                continue
+                        if field_name in field_perms:
                             if not field_perms[field_name].get('editable', True):
                                 continue
+                        elif has_field_config:
+                            continue
                         field_info = {
                             'name': field_name,
                             'label': field.label or field_name.replace('_', ' ').title(),
@@ -1041,6 +1083,8 @@ class MetadataViewGenerator:
                             field_info['type'] = 'checkbox'
                         if field.initial is not None:
                             field_info['default'] = field.initial
+                        if field.help_text:
+                            field_info['help_text'] = str(field.help_text)
                         form_fields.append(field_info)
                 else:
                     form_fields = []
@@ -1062,6 +1106,7 @@ class MetadataViewGenerator:
                                 'Select': 'select',
                                 'Checkbox': 'checkbox',
                                 'DateInput': 'date',
+                                'DateTimeInput': 'datetime-local',
                                 'NumberInput': 'number',
                                 'EmailInput': 'email',
                                 'FileInput': 'file',
@@ -1090,21 +1135,21 @@ class MetadataViewGenerator:
                     'form_fields': form_fields,
                     'model_name': model_name
                 })
-            field_perms, has_field_config, _view_all_fields = get_user_field_permissions(request.user, model_name_lower, settings.APP_METADATA_SETTINGS)
-            if has_field_config:
-                forbidden_fields = []
-                for field_name in request.POST.keys():
-                    if field_name in ['csrfmiddlewaretoken', 'metadata']:
-                        continue
-                    if field_name not in field_perms:
+            field_perms, has_field_config, _view_all_fields = _get_field_permissions(request.user, model, model_name_lower)
+            forbidden_fields = []
+            for field_name in request.POST.keys():
+                if field_name in ['csrfmiddlewaretoken', 'metadata']:
+                    continue
+                if field_name in field_perms:
+                    if not field_perms[field_name].get('editable', True):
                         forbidden_fields.append(field_name)
-                    elif not field_perms[field_name].get('editable', True):
-                        forbidden_fields.append(field_name)
-                if forbidden_fields:
-                    return JsonResponse({
-                        'success': False,
-                        'error': f'You do not have permission to set the following fields: {", ".join(forbidden_fields)}'
-                    }, status=403)
+                elif has_field_config:
+                    forbidden_fields.append(field_name)
+            if forbidden_fields:
+                return JsonResponse({
+                    'success': False,
+                    'error': f'You do not have permission to set the following fields: {", ".join(forbidden_fields)}'
+                }, status=403)
             form_class = getattr(metadata_class, 'form', None)
             if not form_class:
                 try:
@@ -1114,19 +1159,11 @@ class MetadataViewGenerator:
                     pass
             if form_class:
                 post_data = request.POST.copy()
-                import logging
-                logger = logging.getLogger(__name__)
-                logger.error(f"CREATE VIEW DEBUG - POST data received: {dict(post_data)}")
-                logger.error(f"CREATE VIEW DEBUG - Form class: {form_class.__name__}")
                 if hasattr(form_class, 'metadata_fields'):
-                    logger.error(f"CREATE VIEW DEBUG - Form has metadata_fields: {form_class.metadata_fields}")
                     if 'metadata' in post_data and post_data['metadata'] == '[object Object]':
                         del post_data['metadata']
-                        logger.error("CREATE VIEW DEBUG - Removed corrupted metadata field '[object Object]'")
                     if 'metadata' not in post_data:
-                        import json
                         post_data['metadata'] = json.dumps({})
-                        logger.error(f"CREATE VIEW DEBUG - Added empty metadata to POST: {post_data['metadata']}")
                 try:
                     form = form_class(post_data, request.FILES, user=request.user)
                 except TypeError:
@@ -1141,8 +1178,6 @@ class MetadataViewGenerator:
                         'id': str(obj.id) if hasattr(obj, 'id') else None
                     })
                 else:
-                    logger.error(f"CREATE VIEW DEBUG - Form errors: {form.errors}")
-                    logger.error(f"CREATE VIEW DEBUG - Form data after init: {form.data}")
                     debug_info = {
                         'post_data_received': dict(post_data),
                         'form_errors': dict(form.errors),
@@ -1184,14 +1219,8 @@ class MetadataViewGenerator:
             model_name = model.__name__
             model_name_lower = get_model_key(model, metadata_class)
             id_param = f'{model_name_lower}_id'
-            app_label = model._meta.app_label
-            permission = f'{app_label}.change_{model_name_lower}'
-            if not request.user.is_superuser:
-                django_granted = request.user.has_perm(permission)
-                groups_granted = check_group_permission(request.user, model_name_lower, settings.APP_METADATA_SETTINGS)
-                profiles_granted = check_profile_permission(request.user, model_name_lower, 'allow_edit', settings.APP_METADATA_SETTINGS)
-                if not (django_granted or groups_granted or profiles_granted):
-                    raise Http404()
+            if not _has_model_permission(request.user, model, model_name_lower, 'change', 'allow_edit'):
+                raise Http404()
             object_id = kwargs.get(id_param)
             if not object_id:
                 return JsonResponse({'error': f'No {model_name} ID provided'}, status=400)
@@ -1200,21 +1229,21 @@ class MetadataViewGenerator:
                 obj = queryset.get(id=object_id)
             except model.DoesNotExist:
                 return JsonResponse({'error': f'{model_name} not found'}, status=404)
-            field_perms, has_field_config, _view_all_fields = get_user_field_permissions(request.user, model_name_lower, settings.APP_METADATA_SETTINGS)
-            if has_field_config:
-                forbidden_fields = []
-                for field_name in request.POST.keys():
-                    if field_name in ['csrfmiddlewaretoken', 'metadata']:
-                        continue
-                    if field_name not in field_perms:
+            field_perms, has_field_config, _view_all_fields = _get_field_permissions(request.user, model, model_name_lower)
+            forbidden_fields = []
+            for field_name in request.POST.keys():
+                if field_name in ['csrfmiddlewaretoken', 'metadata']:
+                    continue
+                if field_name in field_perms:
+                    if not field_perms[field_name].get('editable', True):
                         forbidden_fields.append(field_name)
-                    elif not field_perms[field_name].get('editable', True):
-                        forbidden_fields.append(field_name)
-                if forbidden_fields:
-                    return JsonResponse({
-                        'success': False,
-                        'error': f'You do not have permission to edit the following fields: {", ".join(forbidden_fields)}'
-                    }, status=403)
+                elif has_field_config:
+                    forbidden_fields.append(field_name)
+            if forbidden_fields:
+                return JsonResponse({
+                    'success': False,
+                    'error': f'You do not have permission to edit the following fields: {", ".join(forbidden_fields)}'
+                }, status=403)
             form_class = getattr(metadata_class, 'form', None)
             if not form_class:
                 try:
@@ -1385,17 +1414,13 @@ class MetadataViewGenerator:
         @login_required
         @require_http_methods(["POST"])
         def delete_view(request, **kwargs):
+            if not getattr(metadata_class, 'can_delete', True):
+                raise Http404()
             model_name = model.__name__
             model_name_lower = get_model_key(model, metadata_class)
             id_param = f'{model_name_lower}_id'
-            app_label = model._meta.app_label
-            permission = f'{app_label}.delete_{model_name_lower}'
-            if not request.user.is_superuser:
-                django_granted = request.user.has_perm(permission)
-                groups_granted = check_group_permission(request.user, model_name_lower, settings.APP_METADATA_SETTINGS)
-                profiles_granted = check_profile_permission(request.user, model_name_lower, 'allow_delete', settings.APP_METADATA_SETTINGS)
-                if not (django_granted or groups_granted or profiles_granted):
-                    raise Http404()
+            if not _has_model_permission(request.user, model, model_name_lower, 'delete', 'allow_delete'):
+                raise Http404()
             object_id = kwargs.get(id_param)
             if not object_id:
                 return JsonResponse({'error': f'No {model_name} ID provided'}, status=400)
@@ -1430,7 +1455,6 @@ class MetadataViewGenerator:
         def bulk_action_view(request):
             model_name = model.__name__
             model_name_lower = get_model_key(model, metadata_class)
-            app_label = model._meta.app_label
             try:
                 body = json.loads(request.body)
             except (json.JSONDecodeError, ValueError):
@@ -1446,19 +1470,17 @@ class MetadataViewGenerator:
             if action not in allowed_actions:
                 return JsonResponse({'success': False, 'error': f'Action "{action}" is not allowed'}, status=400)
             if action == 'delete':
-                return _handle_bulk_delete(request, model, model_name, model_name_lower, app_label, ids)
+                if not getattr(metadata_class, 'can_delete', True):
+                    raise Http404()
+                return _handle_bulk_delete(request, model, model_name, model_name_lower, ids)
             return JsonResponse({'success': False, 'error': f'Unknown action: {action}'}, status=400)
         bulk_action_view.__name__ = f'{model.__name__.lower()}_bulk_action'
         return bulk_action_view
 
 
-def _handle_bulk_delete(request, model, model_name, model_name_lower, app_label, ids):
-    if not request.user.is_superuser:
-        django_granted = request.user.has_perm(f'{app_label}.delete_{model_name_lower}')
-        groups_granted = check_group_permission(request.user, model_name_lower, settings.APP_METADATA_SETTINGS)
-        profiles_granted = check_profile_permission(request.user, model_name_lower, 'allow_delete', settings.APP_METADATA_SETTINGS)
-        if not (django_granted or groups_granted or profiles_granted):
-            raise Http404()
+def _handle_bulk_delete(request, model, model_name, model_name_lower, ids):
+    if not _has_model_permission(request.user, model, model_name_lower, 'delete', 'allow_delete'):
+        raise Http404()
     queryset = _get_user_queryset(model, request.user)
     to_delete = queryset.filter(id__in=ids)
     try:

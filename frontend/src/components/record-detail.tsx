@@ -36,7 +36,7 @@ import TaskTimeline from "@/components/task-timeline"
 import type { FieldChoices, TimelineTask } from "@/lib/task-timeline"
 
 interface FieldConfig {
-  widget: "TextInput" | "Textarea" | "Select" | "DateInput" | "FileInput"
+  widget: "TextInput" | "Textarea" | "Select" | "DateInput" | "DateTimeInput" | "FileInput"
   help_text?: string
   required?: boolean
   choices?: Array<{ value: string; label: string }>
@@ -82,6 +82,7 @@ export interface RecordDetailProps {
   inlines?: InlineConfig[]
   detailActions?: Array<ActionConfig[]>
   updateUrl: string
+  canDelete?: boolean
   appConfigurations?: string | Record<string, any>
   children?: React.ReactNode
 }
@@ -102,6 +103,7 @@ export default function RecordDetail({
   inlines = [],
   detailActions = [],
   updateUrl,
+  canDelete = true,
   appConfigurations,
   children
 }: RecordDetailProps) {
@@ -123,7 +125,7 @@ export default function RecordDetail({
   const editableFields = useRef<Set<string>>(new Set())
   editableFields.current = new Set()
 
-  const deleteUrl = updateUrl ? updateUrl.replace('/update', '/delete') : undefined
+  const deleteUrl = updateUrl && canDelete ? updateUrl.replace('/update', '/delete') : undefined
   const modelName = updateUrl ? updateUrl.split('/')[2] : undefined
 
   useEffect(() => {
@@ -503,6 +505,15 @@ export default function RecordDetail({
           ) : fieldConfig.widget === 'DateInput' ? (
             <Input
               id={field}
+              type="date"
+              value={typeof displayValue === 'string' ? displayValue.slice(0, 10) : ''}
+              onChange={(e) => handleInputChange(field, e.target.value)}
+              className={fieldErrors ? 'border-red-500' : ''}
+              disabled={isSubmitting}
+            />
+          ) : fieldConfig.widget === 'DateTimeInput' ? (
+            <Input
+              id={field}
               type="datetime-local"
               value={typeof displayValue === 'string' ? displayValue.slice(0, 16) : ''}
               onChange={(e) => handleInputChange(field, e.target.value)}
@@ -665,7 +676,9 @@ export default function RecordDetail({
                       }
 
                       const isClickableField = fieldIndex === 0 || field === 'object_link'
-                      const detailUrl = `/r/${inline.model_name}/${item.id}/view`
+                      const detailUrl = inline.url_templates?.view
+                        ? inline.url_templates.view.replace('{id}', String(item.id))
+                        : `/r/${inline.model_name}/${item.id}/view`
 
                       return (
                         <td key={field} className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">

@@ -1,7 +1,7 @@
 import path from "path"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
+import { build, defineConfig } from "vite"
 import fs from "fs"
 
 const DOCS_ENTRY_NAME = 'docs'
@@ -11,7 +11,9 @@ const DOCS_ENTRY_PATH = path.resolve(
 )
 const hasDocsEntry = fs.existsSync(DOCS_ENTRY_PATH)
 
-export default defineConfig(({ command }) => ({
+const DOCS_MODE = 'docs'
+
+export default defineConfig(({ command, mode }) => ({
   base: command === 'build' ? './' : '/',
   plugins: [
     react({
@@ -33,7 +35,15 @@ export default defineConfig(({ command }) => ({
           return ''
         }
       }
-    }
+    },
+    {
+      name: 'build-docs-package',
+      apply: 'build',
+      async writeBundle() {
+        if (mode === DOCS_MODE || !hasDocsEntry) return
+        await build({ configFile: __filename, mode: DOCS_MODE })
+      },
+    },
   ],
   resolve: {
     alias: {
@@ -53,11 +63,12 @@ export default defineConfig(({ command }) => ({
   },
   build: {
     outDir: '../home/static/home/dist',
-    manifest: 'manifest.json',
+    manifest: mode === DOCS_MODE ? 'docs-manifest.json' : 'manifest.json',
+    emptyOutDir: mode === DOCS_MODE ? false : undefined,
     rollupOptions: {
       input: {
-        main: path.resolve(__dirname, 'src/main.tsx'),
-        ...(hasDocsEntry ? { [DOCS_ENTRY_NAME]: DOCS_ENTRY_PATH } : {}),
+        ...(mode === DOCS_MODE ? {} : { main: path.resolve(__dirname, 'src/main.tsx') }),
+        ...(mode === DOCS_MODE ? { [DOCS_ENTRY_NAME]: DOCS_ENTRY_PATH } : {}),
       },
       output: {
         entryFileNames: (chunk) =>
@@ -66,7 +77,7 @@ export default defineConfig(({ command }) => ({
             : 'assets/[name].[hash].js',
         chunkFileNames: 'assets/[name].[hash].js',
         assetFileNames: (asset) =>
-          hasDocsEntry && asset.names?.[0] === `${DOCS_ENTRY_NAME}.css`
+          mode === DOCS_MODE && asset.names?.[0] === `${DOCS_ENTRY_NAME}.css`
             ? `assets/${DOCS_ENTRY_NAME}.css`
             : 'assets/[name].[hash].[ext]',
       },
